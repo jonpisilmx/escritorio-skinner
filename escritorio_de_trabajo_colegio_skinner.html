@@ -1,0 +1,1635 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Escritorio de trabajo · Colegio Skinner</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #EFEFEF;
+      --card-surface: #FFFFFF;
+      --olive-accent: #737E5D;
+      --terracotta-accent: #EE541F;
+      --amber-accent: #F5B800;
+      --ink-black: #141414;
+      --muted-surface: #F6F6F6;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-canvas);
+      color: var(--ink-black);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-editorial {
+      font-family: 'Fraunces', Georgia, serif;
+    }
+
+    .bento-card {
+      transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.22s ease;
+    }
+
+    .bento-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 32px rgba(20, 20, 20, 0.06);
+    }
+
+    /* Mejora visual para inputs tipo date (calendario pop-up) */
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      cursor: pointer;
+      opacity: 0.75;
+      padding: 2px;
+      border-radius: 6px;
+    }
+
+    input[type="date"]::-webkit-calendar-picker-indicator:hover {
+      opacity: 1;
+      background-color: rgba(0, 0, 0, 0.06);
+    }
+
+    /* Scrollbar sutil */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(20, 20, 20, 0.16);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen p-3 sm:p-6 md:p-8">
+
+  <!-- Contenedor Principal Estilo Editorial Suizo -->
+  <div class="max-w-[1380px] mx-auto bg-white rounded-[32px] sm:rounded-[44px] shadow-[0_24px_70px_rgba(20,20,20,0.06)] border border-black/[0.04] overflow-hidden">
+
+    <!-- Barra de Navegación Superior -->
+    <header class="px-5 sm:px-10 pt-6 pb-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-black/[0.05]">
+      <!-- Marca / Identificador -->
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-full bg-[#141414] text-white flex items-center justify-center font-extrabold text-sm tracking-tighter">
+            SK
+          </div>
+          <div class="leading-tight">
+            <div class="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#141414]">COLEGIO SKINNER</div>
+            <div class="text-[11px] font-medium text-neutral-500">Escritorio de Marketing Digital · Jon</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pestañas de Navegación con Superíndice -->
+      <nav aria-label="Secciones principales" class="flex flex-wrap items-center gap-2 sm:gap-5">
+        <button type="button" data-tab="bento" class="nav-tab px-3.5 py-2 rounded-full bg-[#141414] text-white text-xs font-extrabold tracking-wider uppercase transition-colors">
+          INICIO / BENTO<sup class="ml-0.5 text-[9px] opacity-75">01</sup>
+        </button>
+        <button type="button" data-tab="cards" class="nav-tab px-3.5 py-2 rounded-full bg-transparent text-neutral-600 hover:text-black text-xs font-bold tracking-wider uppercase transition-colors">
+          TARJETAS DE CONTENIDO<sup class="ml-0.5 text-[9px] opacity-75">02</sup>
+        </button>
+        <button type="button" data-tab="minutes" class="nav-tab px-3.5 py-2 rounded-full bg-transparent text-neutral-600 hover:text-black text-xs font-bold tracking-wider uppercase transition-colors">
+          MINUTAS &amp; ESTRATEGIA<sup class="ml-0.5 text-[9px] opacity-75">03</sup>
+        </button>
+        <button type="button" data-tab="tasks" class="nav-tab px-3.5 py-2 rounded-full bg-transparent text-neutral-600 hover:text-black text-xs font-bold tracking-wider uppercase transition-colors">
+          PENDIENTES &amp; AGENDA<sup class="ml-0.5 text-[9px] opacity-75">04</sup>
+        </button>
+      </nav>
+
+      <!-- Respaldo Portátil JSON -->
+      <div class="flex items-center gap-2">
+        <button type="button" id="btn-export-json" class="px-3.5 py-2 rounded-full bg-[#F6F6F6] hover:bg-neutral-200 text-[#141414] text-[11px] font-bold transition-colors">
+          ↓ Exportar JSON
+        </button>
+        <label class="px-3.5 py-2 rounded-full bg-[#F6F6F6] hover:bg-neutral-200 text-[#141414] text-[11px] font-bold cursor-pointer transition-colors">
+          ↑ Importar JSON
+          <input type="file" id="input-import-json" accept=".json" class="hidden" />
+        </label>
+      </div>
+    </header>
+
+    <!-- Cabecera Tipográfica Monumental con Trazo Orgánico Ámbar -->
+    <section class="relative px-5 sm:px-10 pt-6 pb-8 overflow-hidden">
+      <!-- Cinta SVG curva color ámbar detrás del titular -->
+      <svg aria-hidden="true" viewBox="0 0 1200 180" fill="none" class="w-full h-24 sm:h-36 md:h-44 object-cover pointer-events-none select-none">
+        <path d="M-40 115 C 140 15, 290 165, 490 85 C 670 15, 840 175, 1040 75 C 1120 35, 1180 65, 1240 50" stroke="#F5B800" stroke-width="34" stroke-linecap="round" />
+      </svg>
+
+      <div class="-mt-20 sm:-mt-32 md:-mt-40 relative z-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/90 backdrop-blur border border-black/10 text-[11px] font-extrabold uppercase tracking-widest text-[#141414] mb-2">
+            <span class="w-2 h-2 rounded-full bg-[#EE541F]"></span>
+            Repositorio Operativo · Ciclo Inscripciones
+          </span>
+          <h1 class="text-5xl sm:text-7xl md:text-[96px] font-extrabold tracking-[-0.04em] leading-[0.9] text-[#141414] select-none">
+            SKINNER
+          </h1>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5 bg-white/95 backdrop-blur px-4 py-3 rounded-2xl border border-black/[0.07] shadow-sm">
+          <div class="text-right">
+            <div class="text-[10px] font-extrabold uppercase tracking-wider text-neutral-400">Última sincronización</div>
+            <div class="text-xs font-bold text-[#141414]">Minuta Olga – Jon · Jue 3 Dic, 6:00 pm</div>
+          </div>
+          <button type="button" id="btn-hero-new-card" class="px-4 py-2.5 rounded-full bg-[#141414] hover:bg-neutral-800 text-white text-xs font-bold transition-colors">
+            + Nueva Tarjeta
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VISTA 01: INICIO / BENTO                                  -->
+    <!-- ========================================================= -->
+    <main id="view-bento" class="px-5 sm:px-10 pb-10 space-y-6">
+      <!-- Fila Superior Bento -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+        <!-- Tarjeta 1: Revisión con Olga (4 publicaciones actuales) -->
+        <div class="lg:col-span-5 bento-card bg-[#F6F6F6] rounded-[28px] p-6 sm:p-7 flex flex-col justify-between border border-black/[0.04]">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-3 py-1 rounded-full bg-white text-[11px] font-extrabold uppercase tracking-wider text-[#141414]">
+                Validación Interna · Olga
+              </span>
+              <span class="text-xs font-bold text-neutral-500">4 piezas</span>
+            </div>
+
+            <h2 class="font-editorial text-3xl sm:text-4xl font-semibold text-[#141414] mt-4 leading-tight">
+              Revisión de publicaciones
+            </h2>
+            <p class="text-xs sm:text-sm text-neutral-600 mt-1.5">
+              Estado actualizado tras la llamada del jueves 3 de diciembre (feedback pendiente este viernes 4).
+            </p>
+
+            <!-- Lista dinámica de las 4 piezas principales -->
+            <div id="bento-review-list" class="mt-5 space-y-2.5"></div>
+          </div>
+
+          <div class="mt-6 pt-4 border-t border-black/[0.07] flex items-center justify-between">
+            <span class="text-xs font-semibold text-neutral-500">Repositorios y fechas en tarjetas</span>
+            <button type="button" data-go-tab="cards" class="w-10 h-10 rounded-full bg-[#141414] hover:bg-neutral-800 text-white flex items-center justify-center text-base font-bold transition-colors" title="Ver todas las tarjetas">
+              ↗
+            </button>
+          </div>
+        </div>
+
+        <!-- Columna Derecha Bento: Estrategia Oliva + Tareas Sueltas + Festivales Terracota -->
+        <div class="lg:col-span-7 flex flex-col gap-5">
+
+          <!-- Sub-fila superior: Estrategia Verde Oliva + Botón Rápido -->
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-5">
+            <!-- Bloque Verde Oliva (#737E5D) -->
+            <div class="sm:col-span-8 bento-card bg-[#737E5D] rounded-[28px] p-6 sm:p-7 text-white flex flex-col justify-between">
+              <div>
+                <div class="flex items-start justify-between gap-2">
+                  <span class="px-3 py-1 rounded-full bg-black/20 text-[10px] font-extrabold uppercase tracking-widest">
+                    Acuerdos Estratégicos
+                  </span>
+                  <span class="text-2xl leading-none font-bold opacity-80">*</span>
+                </div>
+
+                <h2 class="font-editorial text-2xl sm:text-3xl font-medium mt-3 leading-snug">
+                  Foco en Preescolar, Idiomas con Leoncio y uso moderado de IA
+                </h2>
+
+                <ul class="mt-4 space-y-2 text-xs sm:text-[13px] text-white/95 leading-relaxed">
+                  <li class="flex items-start gap-2">
+                    <span class="font-bold">•</span>
+                    <span><strong>Preescolar prioritario:</strong> Ingreso desde 1 año de edad. Diferenciadores: atención personalizada e idiomas. Bajar un poco el volumen en Prepa.</span>
+                  </li>
+                  <li class="flex items-start gap-2">
+                    <span class="font-bold">•</span>
+                    <span><strong>Leoncio aprobado para todos los niveles:</strong> Inglés ok; iniciar pruebas en <strong>francés</strong>.</span>
+                  </li>
+                  <li class="flex items-start gap-2">
+                    <span class="font-bold">•</span>
+                    <span><strong>Niños generados con IA:</strong> Autorizados <em>"sin abusar"</em>.</span>
+                  </li>
+                </ul>
+              </div>
+
+              <div class="mt-5 pt-3 border-t border-white/20 flex items-center justify-between text-xs font-bold">
+                <span>Inscripciones · Todos los niveles</span>
+                <button type="button" data-go-tab="minutes" class="underline hover:opacity-80">Leer minuta completa →</button>
+              </div>
+            </div>
+
+            <!-- Columna Lateral: Acceso rápido + Indicadores -->
+            <div class="sm:col-span-4 flex flex-col gap-4">
+              <button type="button" data-go-tab="cards" class="bento-card bg-[#F6F6F6] hover:bg-neutral-200/80 rounded-[24px] p-5 text-left flex flex-col justify-between border border-black/[0.04]">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-neutral-500">Repositorio</span>
+                <div class="mt-3 flex items-center justify-between">
+                  <span class="font-editorial text-xl font-semibold text-[#141414]">Tarjetas &amp; Drive</span>
+                  <span class="text-lg font-bold">▶</span>
+                </div>
+              </button>
+
+              <div class="bento-card bg-[#141414] text-white rounded-[24px] p-5 flex-1 flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                  <span class="text-[10px] font-extrabold uppercase tracking-widest text-white/60">Activos</span>
+                  <span id="bento-cards-count" class="px-2.5 py-0.5 rounded-full bg-[#F5B800] text-[#141414] text-xs font-extrabold">8</span>
+                </div>
+                <div class="mt-3">
+                  <div class="font-editorial text-xl font-medium leading-snug">Temas listos para producción</div>
+                  <p class="text-[11px] text-white/70 mt-1">Con copy, arte requerido, fechas y carpeta Drive.</p>
+                </div>
+                <button type="button" id="btn-bento-add-card" class="mt-4 w-full py-2 rounded-full bg-white text-[#141414] hover:bg-[#F5B800] text-xs font-extrabold transition-colors">
+                  + Alta de tema
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sub-fila inferior: Tareas sueltas que generan avances + Festivales Terracota -->
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-5">
+            <!-- Bloque: Tareas sueltas que generan avances -->
+            <div class="sm:col-span-6 bento-card bg-[#F6F6F6] rounded-[26px] p-5 sm:p-6 flex flex-col justify-between border border-black/[0.04]">
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="text-xs font-extrabold uppercase tracking-wider text-[#141414]">
+                    Tareas sueltas que generan avances
+                  </h3>
+                  <span id="loose-tasks-count" class="px-2.5 py-0.5 rounded-full bg-white text-[11px] font-extrabold text-neutral-700 border border-black/10">3</span>
+                </div>
+                <p class="text-[11px] text-neutral-500 mt-1">
+                  Espacio rápido para anotar ideas sueltas, recordatorios o micro-avances del día.
+                </p>
+
+                <!-- Formulario para introducir texto rápido -->
+                <form id="form-loose-task" class="mt-3 flex items-center gap-2">
+                  <input
+                    type="text"
+                    id="input-loose-task"
+                    required
+                    placeholder="Escribe un avance o nota rápida..."
+                    class="flex-1 min-w-0 px-3.5 py-2 rounded-xl bg-white border border-black/10 text-xs font-medium text-[#141414] placeholder:text-neutral-400 focus:outline-none focus:border-[#141414]"
+                  />
+                  <button
+                    type="submit"
+                    title="Agregar avance"
+                    class="shrink-0 w-9 h-9 rounded-xl bg-[#141414] hover:bg-neutral-800 text-white text-base font-bold flex items-center justify-center transition-colors"
+                  >
+                    +
+                  </button>
+                </form>
+
+                <!-- Lista editable de tareas sueltas -->
+                <div id="loose-tasks-list" class="mt-3 space-y-2 max-h-[175px] overflow-y-auto pr-1"></div>
+              </div>
+            </div>
+
+            <!-- Bloque Terracota (#EE541F): Festivales Navideños -->
+            <div class="sm:col-span-6 bento-card bg-[#EE541F] rounded-[26px] p-6 text-[#141414] flex flex-col justify-between relative overflow-hidden">
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="px-3 py-1 rounded-full bg-[#141414] text-white text-[10px] font-extrabold uppercase tracking-widest">
+                    Prioridad Alta · Olga
+                  </span>
+                  <span class="px-2.5 py-1 rounded-full bg-white/35 text-xs font-extrabold">
+                    16 &amp; 17 Dic
+                  </span>
+                </div>
+
+                <div class="mt-4 flex items-center gap-2">
+                  <span class="text-3xl font-black leading-none">*</span>
+                  <h3 class="font-editorial text-2xl sm:text-3xl font-semibold leading-tight text-[#141414]">
+                    Festivales Navideños
+                  </h3>
+                </div>
+
+                <p class="text-xs sm:text-[13px] font-medium text-[#141414]/90 mt-2.5 leading-relaxed">
+                  Es muy importante para Olga asistir y tomar <strong>testigo en video</strong> ambos días (16 y 17 de diciembre). Además: seguimiento con <strong>Jess</strong> (certificaciones computación) y exalumno emprendedor.
+                </p>
+              </div>
+
+              <div class="mt-5 pt-3 border-t border-black/15 flex items-center justify-between">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider">Agenda &amp; Equipo enterado</span>
+                <button type="button" data-go-tab="tasks" class="px-3.5 py-1.5 rounded-full bg-[#141414] text-white text-[11px] font-bold hover:bg-neutral-800 transition-colors">
+                  Abrir agenda →
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Banner Inferior Ámbar (#F5B800): Línea Académica Emprendedores -> Finanzas -->
+      <div class="bento-card bg-[#F5B800] rounded-[28px] p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div class="max-w-2xl">
+          <div class="flex flex-wrap items-center gap-2 mb-2">
+            <span class="px-3 py-1 rounded-full bg-white text-[#141414] text-[11px] font-extrabold uppercase tracking-wider">
+              Diferenciador Académico
+            </span>
+            <span class="px-3 py-1 rounded-full bg-[#EE541F] text-white text-[11px] font-extrabold uppercase tracking-wider">
+              Primaria → Secundaria → Prepa
+            </span>
+          </div>
+          <h3 class="font-editorial text-2xl sm:text-4xl font-semibold text-[#141414] leading-tight">
+            Ruta Emprendedores &amp; Finanzas + Certificaciones de Computación
+          </h3>
+          <p class="text-xs sm:text-sm text-[#141414]/85 mt-2 leading-relaxed">
+            La materia <strong>Emprendedores</strong> inicia en primaria, continúa en secundaria y se convierte en <strong>Finanzas</strong> en preparatoria. Olga dará seguimiento para entrevistar online a un exalumno emprendedor. En <strong>Computación</strong> (desde 3° de preescolar), Jess proporcionará los datos de certificaciones.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-4 shrink-0">
+          <!-- Cluster de iniciales del equipo activo: Jon, Olga, Lucy, Jess -->
+          <div class="flex -space-x-2">
+            <span class="w-10 h-10 rounded-full bg-white border-2 border-[#F5B800] flex items-center justify-center text-xs font-extrabold text-[#141414]" title="Jon · Estrategia & Diseño">JN</span>
+            <span class="w-10 h-10 rounded-full bg-[#737E5D] border-2 border-[#F5B800] flex items-center justify-center text-xs font-extrabold text-white" title="Olga · Validación Skinner">OL</span>
+            <span class="w-10 h-10 rounded-full bg-[#EE541F] border-2 border-[#F5B800] flex items-center justify-center text-xs font-extrabold text-white" title="Lucy · Coordinación">LC</span>
+            <span class="w-10 h-10 rounded-full bg-[#141414] border-2 border-[#F5B800] flex items-center justify-center text-xs font-extrabold text-white" title="Jess · Certificaciones">JS</span>
+          </div>
+          <div class="text-xs leading-tight">
+            <strong class="block font-extrabold text-[#141414]">4 integrantes</strong>
+            <span class="text-[#141414]/75">Equipo sincronizado</span>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- VISTA 02: TARJETAS DE CONTENIDO & REPOSITORIO DRIVE       -->
+    <!-- ========================================================= -->
+    <section id="view-cards" class="hidden px-5 sm:px-10 pb-10 space-y-6">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-black/10">
+        <div>
+          <span class="text-[11px] font-extrabold uppercase tracking-widest text-neutral-400">Gestión de Publicaciones</span>
+          <h2 class="font-editorial text-3xl sm:text-4xl font-semibold text-[#141414] mt-0.5">
+            Tarjetas de Contenido &amp; Drive
+          </h2>
+          <p class="text-xs sm:text-sm text-neutral-600 mt-1">
+            Cada tarjeta concentra idea general, copy, descripción de imágenes, repositorio en Drive y fechas de envío.
+          </p>
+        </div>
+
+        <button type="button" id="btn-cards-new" class="self-start md:self-auto px-5 py-3 rounded-full bg-[#141414] hover:bg-neutral-800 text-white text-xs font-extrabold tracking-wide transition-colors">
+          + Crear Nueva Tarjeta
+        </button>
+      </div>
+
+      <!-- Filtros por Estatus -->
+      <div class="flex flex-wrap items-center gap-2" id="card-filter-bar">
+        <button type="button" data-status-filter="ALL" class="card-filter-pill px-4 py-1.5 rounded-full bg-[#141414] text-white text-xs font-bold">Todas</button>
+        <button type="button" data-status-filter="En proceso" class="card-filter-pill px-4 py-1.5 rounded-full bg-[#F6F6F6] text-neutral-700 hover:bg-neutral-200 text-xs font-semibold">En proceso</button>
+        <button type="button" data-status-filter="Enviado a Olga (En revisión)" class="card-filter-pill px-4 py-1.5 rounded-full bg-[#F6F6F6] text-neutral-700 hover:bg-neutral-200 text-xs font-semibold">Enviado a Olga</button>
+        <button type="button" data-status-filter="Con correcciones de Olga" class="card-filter-pill px-4 py-1.5 rounded-full bg-[#F6F6F6] text-neutral-700 hover:bg-neutral-200 text-xs font-semibold">Con correcciones ⚠️</button>
+        <button type="button" data-status-filter="Aprobado ✅" class="card-filter-pill px-4 py-1.5 rounded-full bg-[#F6F6F6] text-neutral-700 hover:bg-neutral-200 text-xs font-semibold">Aprobado ✅</button>
+        <button type="button" data-status-filter="Publicado" class="card-filter-pill px-4 py-1.5 rounded-full bg-[#F6F6F6] text-neutral-700 hover:bg-neutral-200 text-xs font-semibold">Publicado</button>
+      </div>
+
+      <!-- Grid de Tarjetas -->
+      <div id="cards-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VISTA 03: MINUTAS & ESTRATEGIA                            -->
+    <!-- ========================================================= -->
+    <section id="view-minutes" class="hidden px-5 sm:px-10 pb-10 space-y-6">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-black/10">
+        <div>
+          <span class="text-[11px] font-extrabold uppercase tracking-widest text-neutral-400">Bitácora de Acuerdos</span>
+          <h2 class="font-editorial text-3xl sm:text-4xl font-semibold text-[#141414] mt-0.5">
+            Minutas &amp; Lineamientos Estratégicos
+          </h2>
+        </div>
+        <button type="button" id="btn-toggle-minute-form" class="self-start md:self-auto px-4 py-2.5 rounded-full bg-[#141414] hover:bg-neutral-800 text-white text-xs font-bold transition-colors">
+          + Registrar Nueva Minuta
+        </button>
+      </div>
+
+      <!-- Formulario colapsable para nuevas minutas -->
+      <form id="form-new-minute" class="hidden bg-[#F6F6F6] rounded-[26px] p-6 space-y-4 border border-black/10">
+        <h3 class="font-editorial text-xl font-semibold">Nueva Minuta de Reunión</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-neutral-600 mb-1">Título de la sesión</label>
+            <input type="text" id="minute-title" required placeholder="Ej. Llamada seguimiento viernes 4 dic" class="w-full px-4 py-2.5 rounded-xl bg-white border border-black/10 text-sm focus:outline-none focus:border-[#141414]" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-neutral-600 mb-1">Fecha y hora</label>
+            <input type="text" id="minute-date" required placeholder="Ej. Viernes 4 dic · 1:00 pm" class="w-full px-4 py-2.5 rounded-xl bg-white border border-black/10 text-sm focus:outline-none focus:border-[#141414]" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-neutral-600 mb-1">Acuerdos y puntos clave (uno por línea)</label>
+          <textarea id="minute-notes" rows="4" required placeholder="Escribe cada acuerdo en una línea nueva..." class="w-full px-4 py-2.5 rounded-xl bg-white border border-black/10 text-sm focus:outline-none focus:border-[#141414]"></textarea>
+        </div>
+        <div class="flex justify-end gap-2">
+          <button type="button" id="btn-cancel-minute" class="px-4 py-2 rounded-full bg-white text-xs font-bold text-neutral-600">Cancelar</button>
+          <button type="submit" class="px-5 py-2 rounded-full bg-[#141414] text-white text-xs font-bold">Guardar Minuta</button>
+        </div>
+      </form>
+
+      <!-- Lista de Minutas -->
+      <div id="minutes-list" class="space-y-6"></div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VISTA 04: PENDIENTES & AGENDA                             -->
+    <!-- ========================================================= -->
+    <section id="view-tasks" class="hidden px-5 sm:px-10 pb-10 space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Columna Izquierda: Agenda y entregables + Equipo enterado -->
+        <div class="lg:col-span-5 bg-[#F5B800] rounded-[28px] p-6 sm:p-8 text-[#141414] flex flex-col justify-between">
+          <div>
+            <span class="px-3 py-1 rounded-full bg-white text-[10px] font-extrabold uppercase tracking-widest">
+              Fechas Críticas · Diciembre
+            </span>
+            <h2 class="font-editorial text-3xl sm:text-4xl font-semibold mt-4 leading-tight">
+              Agenda y entregables
+            </h2>
+
+            <div class="mt-5 space-y-3.5">
+              <div class="bg-white/30 rounded-2xl p-4">
+                <div class="text-xs font-extrabold uppercase tracking-wider">Viernes 4 de Diciembre</div>
+                <div class="text-sm font-bold mt-0.5">Feedback y ajustes</div>
+                <p class="text-xs mt-1 text-black/85">
+                  Respuesta de validación interna sobre "Materia Finanzas" y "Entrevistando alumnas" + reenvío de Leoncio ajustado.
+                </p>
+              </div>
+
+              <div class="bg-white/30 rounded-2xl p-4">
+                <div class="text-xs font-extrabold uppercase tracking-wider">16 y 17 de Diciembre</div>
+                <div class="text-sm font-bold mt-0.5">Festivales Navideños</div>
+                <p class="text-xs mt-1 text-black/85">
+                  Cobertura presencial y testigo en video ambos días. Prioridad alta para la escuela.
+                </p>
+              </div>
+
+              <!-- Sub-sección: Equipo enterado -->
+              <div class="bg-white/45 rounded-2xl p-4 border border-black/10">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xs font-extrabold uppercase tracking-wider text-[#141414]">Equipo enterado</span>
+                  <span id="team-informed-counter" class="px-2.5 py-0.5 rounded-full bg-[#141414] text-white text-[10px] font-extrabold">2/4</span>
+                </div>
+                <p class="text-[11px] text-black/80 mb-3">
+                  Confirma quién del equipo ya está enterado y alineado sobre fechas clave:
+                </p>
+                <div id="team-informed-list" class="space-y-2.5"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-5 pt-3 border-t border-black/15 text-xs font-bold">
+            * Marca cada confirmación o pendiente al completarlo.
+          </div>
+        </div>
+
+        <!-- Columna Derecha: Checklist de Seguimiento (Jon, Olga, Lucy, Jess) -->
+        <div class="lg:col-span-7 bg-[#F6F6F6] rounded-[28px] p-6 sm:p-8 border border-black/[0.04]">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-black/10">
+            <div>
+              <h3 class="font-editorial text-2xl sm:text-3xl font-semibold text-[#141414]">Checklist de Seguimiento</h3>
+              <p class="text-xs text-neutral-600 mt-0.5">Acciones asignadas a Jon, Olga, Lucy y Jess.</p>
+            </div>
+
+            <!-- Filtros por Responsable -->
+            <div class="flex flex-wrap items-center gap-1.5" id="task-owner-filters">
+              <button type="button" data-owner-filter="ALL" class="task-owner-pill px-3 py-1 rounded-full bg-[#141414] text-white text-[11px] font-bold">Todos</button>
+              <button type="button" data-owner-filter="Jon" class="task-owner-pill px-3 py-1 rounded-full bg-white text-[#141414] text-[11px] font-semibold">Jon</button>
+              <button type="button" data-owner-filter="Olga" class="task-owner-pill px-3 py-1 rounded-full bg-white text-[#141414] text-[11px] font-semibold">Olga</button>
+              <button type="button" data-owner-filter="Lucy" class="task-owner-pill px-3 py-1 rounded-full bg-white text-[#141414] text-[11px] font-semibold">Lucy</button>
+              <button type="button" data-owner-filter="Jess" class="task-owner-pill px-3 py-1 rounded-full bg-white text-[#141414] text-[11px] font-semibold">Jess</button>
+            </div>
+          </div>
+
+          <!-- Formulario para Agregar Pendiente -->
+          <form id="form-new-task" class="mt-5 flex flex-col sm:flex-row gap-2.5">
+            <input type="text" id="new-task-text" required placeholder="Nueva tarea o seguimiento..." class="flex-1 px-4 py-2.5 rounded-full bg-white border border-black/10 text-xs font-medium focus:outline-none focus:border-[#141414]" />
+            <select id="new-task-owner" class="px-4 py-2.5 rounded-full bg-white border border-black/10 text-xs font-bold">
+              <option value="Jon">Resp: Jon</option>
+              <option value="Olga">Resp: Olga</option>
+              <option value="Lucy">Resp: Lucy</option>
+              <option value="Jess">Resp: Jess</option>
+            </select>
+            <input type="text" id="new-task-due" placeholder="Fecha (ej. Vie 4 dic)" class="sm:w-36 px-4 py-2.5 rounded-full bg-white border border-black/10 text-xs font-medium" />
+            <button type="submit" class="px-5 py-2.5 rounded-full bg-[#141414] hover:bg-neutral-800 text-white text-xs font-bold whitespace-nowrap transition-colors">
+              + Agregar
+            </button>
+          </form>
+
+          <!-- Lista de Tareas -->
+          <div id="tasks-list" class="mt-5 space-y-2.5"></div>
+        </div>
+
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL PARA CREAR / EDITAR TARJETA DE CONTENIDO            -->
+  <!-- ========================================================= -->
+  <div id="card-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-[32px] max-w-2xl w-full p-6 sm:p-8 shadow-2xl border border-black/10 my-8">
+      <div class="flex items-center justify-between pb-4 border-b border-black/10">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-widest text-neutral-400">Ficha de Producción</span>
+          <h3 id="modal-title" class="font-editorial text-2xl sm:text-3xl font-semibold text-[#141414]">Nueva Tarjeta de Tema</h3>
+        </div>
+        <button type="button" id="btn-close-modal" class="w-9 h-9 rounded-full bg-[#F6F6F6] hover:bg-neutral-200 flex items-center justify-center text-sm font-bold">✕</button>
+      </div>
+
+      <form id="card-form" class="mt-5 space-y-4">
+        <input type="hidden" id="field-id" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold uppercase tracking-wider text-neutral-700 mb-1">Título del tema / post *</label>
+            <input type="text" id="field-title" required placeholder="Ej. León Inglés · Ajuste escala" class="w-full px-4 py-2.5 rounded-xl bg-[#F6F6F6] border border-transparent focus:bg-white focus:border-[#141414] text-sm font-medium focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-neutral-700 mb-1">Nivel / Pilar</label>
+            <select id="field-category" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F6F6F6] border border-transparent focus:bg-white focus:border-[#141414] text-sm font-semibold focus:outline-none">
+              <option value="Todos los niveles">Todos los niveles</option>
+              <option value="Preescolar (desde 1 año)">Preescolar (desde 1 año)</option>
+              <option value="Primaria">Primaria</option>
+              <option value="Secundaria">Secundaria</option>
+              <option value="Preparatoria">Preparatoria</option>
+              <option value="Idiomas (Leoncio)">Idiomas (Leoncio)</option>
+              <option value="Emprendedores / Finanzas">Emprendedores / Finanzas</option>
+              <option value="Computación">Computación</option>
+              <option value="Festivales / Eventos">Festivales / Eventos</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-neutral-700 mb-1">Idea general *</label>
+          <textarea id="field-idea" rows="2" required placeholder="Objetivo estratégico de la publicación..." class="w-full px-4 py-2.5 rounded-xl bg-[#F6F6F6] border border-transparent focus:bg-white focus:border-[#141414] text-sm focus:outline-none"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-neutral-700 mb-1">Copy</label>
+          <textarea id="field-copy" rows="3" placeholder="Texto propuesto para acompañar la publicación..." class="w-full px-4 py-2.5 rounded-xl bg-[#F6F6F6] border border-transparent focus:bg-white focus:border-[#141414] text-sm focus:outline-none"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-neutral-700 mb-1">Descripción de imágenes / arte requerido</label>
+          <textarea id="field-images" rows="2" placeholder="Fotografía, ilustración con Leoncio, IA moderada, video..." class="w-full px-4 py-2.5 rounded-xl bg-[#F6F6F6] border border-transparent focus:bg-white focus:border-[#141414] text-sm focus:outline-none"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-neutral-700 mb-1">Repositorio en Drive del material terminado (URL)</label>
+          <input type="url" id="field-drive" placeholder="https://drive.google.com/drive/folders/..." class="w-full px-4 py-2.5 rounded-xl bg-[#F6F6F6] border border-transparent focus:bg-white focus:border-[#141414] text-sm focus:outline-none" />
+        </div>
+
+        <!-- Estatus y Calendarios Pop-up de envío -->
+        <div class="bg-[#F5B800]/20 border border-[#F5B800] rounded-2xl p-4 space-y-3">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-[#141414] flex items-center gap-1.5">
+            <span>●</span>
+            <span>Estatus y Fechas de Envío</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold uppercase text-neutral-700 mb-1">Estatus actual</label>
+              <select id="field-status" class="w-full px-3 py-2 rounded-xl bg-white border border-black/15 text-xs font-bold">
+                <option value="En proceso">En proceso</option>
+                <option value="Enviado a Olga (En revisión)">Enviado a Olga (En revisión)</option>
+                <option value="Con correcciones de Olga">Con correcciones de Olga</option>
+                <option value="Aprobado ✅">Aprobado ✅</option>
+                <option value="Publicado">Publicado</option>
+              </select>
+            </div>
+            <div>
+              <label for="field-sent-date" class="block text-[11px] font-bold uppercase text-neutral-700 mb-1">Fecha envío a Olga</label>
+              <input type="date" id="field-sent-date" class="w-full px-3 py-2 rounded-xl bg-white border border-black/15 text-xs font-semibold text-[#141414] cursor-pointer focus:outline-none focus:border-[#141414]" />
+            </div>
+            <div>
+              <label for="field-second-sent-date" class="block text-[11px] font-bold uppercase text-neutral-700 mb-1">2da fecha envío (rev. final)</label>
+              <input type="date" id="field-second-sent-date" class="w-full px-3 py-2 rounded-xl bg-white border border-black/15 text-xs font-semibold text-[#141414] cursor-pointer focus:outline-none focus:border-[#141414]" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold uppercase text-neutral-700 mb-1">Correcciones / Observaciones</label>
+              <input type="text" id="field-feedback" placeholder="Ej. Hacer más chico al león..." class="w-full px-3.5 py-2 rounded-xl bg-white border border-black/15 text-xs font-medium" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold uppercase text-neutral-700 mb-1">Fecha prometida de corrección</label>
+              <input type="text" id="field-promised-date" placeholder="Ej. Viernes 4 dic 2026" class="w-full px-3.5 py-2 rounded-xl bg-white border border-black/15 text-xs font-medium" />
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-3 flex items-center justify-end gap-3">
+          <button type="button" id="btn-cancel-modal" class="px-5 py-2.5 rounded-full bg-[#F6F6F6] hover:bg-neutral-200 text-xs font-bold text-neutral-700">Cancelar</button>
+          <button type="submit" class="px-6 py-2.5 rounded-full bg-[#141414] hover:bg-neutral-800 text-white text-xs font-extrabold">Guardar Tarjeta</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Notificación Toast Flotante -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 bg-[#141414] text-white px-5 py-3 rounded-full text-xs font-bold shadow-xl translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+    Guardado
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var STORAGE_KEY = 'skinner_workspace_v3';
+
+      var DEFAULT_STATE = {
+        looseTasks: [
+          { id: 'lt-1', text: 'Pedir a Jess los datos de certificaciones de computación (desde 3° preescolar)', done: false },
+          { id: 'lt-2', text: 'Olga dará seguimiento personal para contactar exalumno emprendedor', done: false },
+          { id: 'lt-3', text: 'Confirmar asistencia y testigo en video para festivales del 16 y 17 de diciembre', done: false }
+        ],
+        teamInformed: [
+          { id: 'ti-1', name: 'Jon', role: 'Estrategia & Diseño', informed: true, note: 'Enterado · Ajustando tamaño de Leoncio' },
+          { id: 'ti-2', name: 'Olga', role: 'Validación Skinner', informed: true, note: 'Enterada · Entrega feedback viernes 4 dic' },
+          { id: 'ti-3', name: 'Lucy', role: 'Coordinación', informed: false, note: 'Pendiente confirmar logística 16 y 17 dic' },
+          { id: 'ti-4', name: 'Jess', role: 'Certificaciones', informed: false, note: 'Pendiente compartir info de computación' }
+        ],
+        cards: [
+          {
+            id: 'card-1',
+            title: 'León "It\'s time"',
+            category: 'Idiomas (Leoncio)',
+            idea: 'Pieza principal con Leoncio invitando a iniciar una nueva etapa educativa e inscripciones en Colegio Skinner.',
+            copy: '¡It’s time! 🦁✨ Es momento de dar el siguiente paso en su formación. En Colegio Skinner impulsamos su talento desde sus primeros años con atención personalizada e idiomas. ¡Inscripciones abiertas!',
+            images: 'Arte gráfico con Leoncio protagonista en tamaño aprobado, identidad institucional Colegio Skinner.',
+            driveUrl: 'https://drive.google.com/drive/folders/skinner-leon-its-time',
+            status: 'Aprobado ✅',
+            sentDate: '2026-12-02',
+            secondSentDate: '2026-12-03',
+            olgaFeedback: 'Aprobado sin cambios en revisión del jueves 3 dic.',
+            promisedDate: 'Listo para publicación'
+          },
+          {
+            id: 'card-2',
+            title: 'León "Inglés"',
+            category: 'Idiomas (Leoncio)',
+            idea: 'Destacar el programa de inglés del instituto apoyado por la mascota institucional Leoncio.',
+            copy: 'Aprender inglés de forma natural abre puertas para toda la vida. 🇬🇧🦁 Con nuestro modelo bilingüe y acompañamiento cercano, cada alumno desarrolla seguridad al comunicarse. ¡Conoce Colegio Skinner!',
+            images: 'Arte con Leoncio (AJUSTE: reducir la escala/tamaño de Leoncio para equilibrar la composición).',
+            driveUrl: 'https://drive.google.com/drive/folders/skinner-leon-ingles',
+            status: 'Con correcciones de Olga',
+            sentDate: '2026-12-02',
+            secondSentDate: '',
+            olgaFeedback: '⚠️ Hacer más chico al león (indicado en llamada del jueves 3 dic).',
+            promisedDate: 'Viernes 4 dic 2026'
+          },
+          {
+            id: 'card-3',
+            title: 'Materia Finanzas',
+            category: 'Emprendedores / Finanzas',
+            idea: 'Mostrar la ruta formativa única: la materia Emprendedores inicia en primaria, continúa en secundaria y evoluciona a Finanzas en preparatoria.',
+            copy: 'Formamos mentes preparadas para el mundo real. 💡📊 En Colegio Skinner la materia Emprendedores comienza en primaria, crece en secundaria y se consolida como Finanzas en preparatoria.',
+            images: 'Fotografía o visual editorial de jóvenes analizando proyectos financieros y de emprendimiento.',
+            driveUrl: 'https://drive.google.com/drive/folders/skinner-materia-finanzas',
+            status: 'Enviado a Olga (En revisión)',
+            sentDate: '2026-12-02',
+            secondSentDate: '',
+            olgaFeedback: 'En validación interna en el instituto. Respuesta este viernes 4 de diciembre.',
+            promisedDate: 'Viernes 4 dic 2026'
+          },
+          {
+            id: 'card-4',
+            title: 'Entrevistando alumnas',
+            category: 'Todos los niveles',
+            idea: 'Cápsula testimonial auténtica con alumnas compartiendo su experiencia diaria, ambiente escolar y aprendizaje en Skinner.',
+            copy: 'Nuestras alumnas son nuestra mejor carta de presentación. 🎓💬 Escucha lo que más disfrutan de estudiar y crecer en Colegio Skinner.',
+            images: 'Video / reel vertical con entrevista real a alumnas del colegio, edición dinámica y subtítulos.',
+            driveUrl: 'https://drive.google.com/drive/folders/skinner-entrevistando-alumnas',
+            status: 'Enviado a Olga (En revisión)',
+            sentDate: '2026-12-02',
+            secondSentDate: '',
+            olgaFeedback: 'En validación interna en el instituto. Respuesta este viernes 4 de diciembre.',
+            promisedDate: 'Viernes 4 dic 2026'
+          },
+          {
+            id: 'card-5',
+            title: 'Preescolar desde 1 año · Atención personalizada',
+            category: 'Preescolar (desde 1 año)',
+            idea: 'Dar mayor foco estratégico a Preescolar (bajando un poco el volumen de Prepa). Comunicar ingreso desde 1 año de edad, atención personalizada e idiomas.',
+            copy: 'Desde 1 año de edad, acompañamos sus primeros descubrimientos con calidez, atención personalizada e inmersión temprana en idiomas. 🧸🌱 Un entorno seguro donde cada niño avanza a su propio ritmo.',
+            images: 'Niños pequeños de preescolar en ambiente cálido y estimulante (autorizado uso de niños generados con IA "sin abusar").',
+            driveUrl: '',
+            status: 'En proceso',
+            sentDate: '',
+            secondSentDate: '',
+            olgaFeedback: 'Lineamiento acordado en minuta del 3 dic: priorizar preescolar y sus diferenciadores.',
+            promisedDate: 'Próxima semana'
+          },
+          {
+            id: 'card-6',
+            title: 'Computación con Certificaciones desde 3° Preescolar',
+            category: 'Computación',
+            idea: 'Comunicar que desde 3° de preescolar llevan computación y que el colegio cuenta con certificaciones oficiales (pendiente recibir datos exactos de Jess).',
+            copy: 'Tecnología con propósito desde 3° de preescolar. 💻🏅 Nuestros alumnos desarrollan habilidades digitales reales respaldadas por certificaciones oficiales en computación.',
+            images: 'Niños en laboratorio de cómputo o ilustración limpia con insignias de certificación tecnológica.',
+            driveUrl: '',
+            status: 'En proceso',
+            sentDate: '',
+            secondSentDate: '',
+            olgaFeedback: 'Solicitar a Jess los nombres y datos exactos de las certificaciones.',
+            promisedDate: 'Al recibir datos de Jess'
+          },
+          {
+            id: 'card-7',
+            title: 'Idiomas con Leoncio: Pruebas en Francés',
+            category: 'Idiomas (Leoncio)',
+            idea: 'Continuar la serie de idiomas con Leoncio. Con inglés ya validado, desarrollar propuestas visuales y de copy introduciendo francés.',
+            copy: 'Bonjour, Skinner! 🇫🇷🦁 Además del inglés, en Colegio Skinner ampliamos sus horizontes culturales con el aprendizaje de francés acompañado por Leoncio.',
+            images: 'Arte con Leoncio con guiño visual al idioma francés (boina / elementos editoriales sutiles).',
+            driveUrl: '',
+            status: 'En proceso',
+            sentDate: '',
+            secondSentDate: '',
+            olgaFeedback: 'Acordado en minuta 3 dic: inglés ok, hacer pruebas en francés.',
+            promisedDate: 'Por definir'
+          },
+          {
+            id: 'card-8',
+            title: 'Entrevista online con Exalumno Emprendedor',
+            category: 'Emprendedores / Finanzas',
+            idea: 'Realizar una entrevista remota con un exalumno que hoy tiene un emprendimiento real, conectando con la formación de Emprendedores y Finanzas.',
+            copy: 'De las aulas de Skinner al mundo empresarial. 🚀🎙️ Platicamos con un exalumno emprendedor sobre cómo la formación temprana en negocios y finanzas impulsó su proyecto.',
+            images: 'Formato entrevista online (pantalla dividida / Zoom grabado) + portada editorial con datos del emprendimiento.',
+            driveUrl: '',
+            status: 'En proceso',
+            sentDate: '',
+            secondSentDate: '',
+            olgaFeedback: 'Olga dará seguimiento personal para contactar y confirmar al exalumno.',
+            promisedDate: 'Sujeto a confirmación de Olga'
+          }
+        ],
+        minutes: [
+          {
+            id: 'min-dec-3',
+            title: 'Minuta Llamada Olga – Jon',
+            date: 'Jueves 3 de diciembre · 6:00 pm',
+            participants: 'Olga (Administración / Validación interna Skinner) & Jon (Marketing Digital)',
+            sections: [
+              {
+                heading: '1. Revisión de las 4 publicaciones actuales',
+                items: [
+                  'León "It\'s time": ✅ Aprobada.',
+                  'León "Inglés": ⚠️ Ajuste solicitado — Hacer más chico al león.',
+                  'Materia Finanzas: En revisión interna; Olga entrega feedback mañana viernes 4 de diciembre.',
+                  'Entrevistando alumnas: En revisión interna; Olga entrega feedback mañana viernes 4 de diciembre.'
+                ]
+              },
+              {
+                heading: '2. Estrategia de Inscripciones y Niveles Educativos',
+                items: [
+                  'El abordaje de inscripciones será integral para todos los niveles.',
+                  'El uso de Leoncio está perfecto; se puede utilizar para promocionar todos los niveles.',
+                  'Bajar un poco el volumen de pauta/contenido para Preparatoria, ya que ha estado bien publicitada.',
+                  'Dar mayor foco a Preescolar: sus diferenciadores clave son la atención personalizada y los idiomas. Los niños pueden ingresar desde 1 año de edad en su modalidad más temprana.'
+                ]
+              },
+              {
+                heading: '3. Ejes Académicos: Emprendedores, Idiomas y Computación',
+                items: [
+                  'Línea de negocios: La materia Emprendedores comienza en primaria, continúa en secundaria y se vuelve Finanzas en preparatoria.',
+                  'Exalumno emprendedor: Hay exalumnos con emprendimientos; explorar entrevista online con uno de ellos. Olga dará seguimiento personal a esta posibilidad.',
+                  'Idiomas: Continuar abordándolo con ayuda de Leoncio. Inglés está ok; hacer pruebas en francés.',
+                  'Computación: Se tienen certificaciones oficiales. Jess tiene los datos de las certificaciones. Se imparte desde tercero de preescolar.'
+                ]
+              },
+              {
+                heading: '4. Lineamiento de IA y Eventos Navideños',
+                items: [
+                  'Inteligencia Artificial: El uso de niños generados con IA está autorizado "sin abusar".',
+                  'Festivales Navideños (16 y 17 de diciembre): Muy importante estar presentes y tomar testigo en video ambos días.'
+                ]
+              }
+            ]
+          }
+        ],
+        tasks: [
+          {
+            id: 'task-1',
+            text: 'Achicar tamaño de Leoncio en el arte de "León Inglés" y reenviar a Olga',
+            owner: 'Jon',
+            due: 'Viernes 4 dic',
+            done: false
+          },
+          {
+            id: 'task-2',
+            text: 'Recibir feedback de validación interna sobre "Materia Finanzas" y "Entrevistando alumnas"',
+            owner: 'Olga',
+            due: 'Viernes 4 dic',
+            done: false
+          },
+          {
+            id: 'task-3',
+            text: 'Recopilar datos y nombres exactos de las certificaciones de computación (desde 3° preescolar)',
+            owner: 'Jess',
+            due: 'Esta semana',
+            done: false
+          },
+          {
+            id: 'task-4',
+            text: 'Coordinar logística interna y confirmación para festivales navideños (16 y 17 dic)',
+            owner: 'Lucy',
+            due: '16 y 17 dic',
+            done: false
+          },
+          {
+            id: 'task-5',
+            text: 'Seguimiento personal para contactar exalumno emprendedor y agendar entrevista online',
+            owner: 'Olga',
+            due: 'Próxima semana',
+            done: false
+          }
+        ]
+      };
+
+      var appState = loadState();
+      var currentCardFilter = 'ALL';
+      var currentTaskOwnerFilter = 'ALL';
+
+      function cloneDefault() {
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+
+      function loadState() {
+        try {
+          var raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            var initial = cloneDefault();
+            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
+            return initial;
+          }
+          var parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed.looseTasks)) parsed.looseTasks = cloneDefault().looseTasks;
+          if (!Array.isArray(parsed.teamInformed)) parsed.teamInformed = cloneDefault().teamInformed;
+          if (!Array.isArray(parsed.cards)) parsed.cards = cloneDefault().cards;
+          if (!Array.isArray(parsed.minutes)) parsed.minutes = cloneDefault().minutes;
+          if (!Array.isArray(parsed.tasks)) parsed.tasks = cloneDefault().tasks;
+          return parsed;
+        } catch (err) {
+          return cloneDefault();
+        }
+      }
+
+      function saveState() {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        } catch (err) {
+          // Ignorar si el sandbox bloquea localStorage
+        }
+        refreshAllUI();
+      }
+
+      function escapeHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatDisplayDate(dateStr) {
+        if (!dateStr) return 'Sin fecha';
+        if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+          var parts = dateStr.split('-');
+          var months = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+          var mIdx = parseInt(parts[1], 10) - 1;
+          var mName = months[mIdx] || parts[1];
+          return parts[2] + ' ' + mName + ' ' + parts[0];
+        }
+        return dateStr;
+      }
+
+      function showToast(msg) {
+        var toast = document.getElementById('toast');
+        if (!toast) return;
+        toast.textContent = msg;
+        toast.classList.remove('translate-y-20', 'opacity-0');
+        clearTimeout(window.__toastTimer);
+        window.__toastTimer = setTimeout(function () {
+          toast.classList.add('translate-y-20', 'opacity-0');
+        }, 2500);
+      }
+
+      function switchTab(tabName) {
+        var views = ['bento', 'cards', 'minutes', 'tasks'];
+        views.forEach(function (v) {
+          var el = document.getElementById('view-' + v);
+          if (el) {
+            if (v === tabName) {
+              el.classList.remove('hidden');
+            } else {
+              el.classList.add('hidden');
+            }
+          }
+        });
+
+        document.querySelectorAll('.nav-tab').forEach(function (btn) {
+          if (btn.getAttribute('data-tab') === tabName) {
+            btn.classList.remove('bg-transparent', 'text-neutral-600', 'font-bold');
+            btn.classList.add('bg-[#141414]', 'text-white', 'font-extrabold');
+          } else {
+            btn.classList.add('bg-transparent', 'text-neutral-600', 'font-bold');
+            btn.classList.remove('bg-[#141414]', 'text-white', 'font-extrabold');
+          }
+        });
+      }
+
+      function getStatusBadgeStyle(status) {
+        if (status.indexOf('Aprobado') !== -1 || status === 'Publicado') {
+          return 'bg-[#737E5D] text-white font-bold';
+        }
+        if (status.indexOf('correcciones') !== -1) {
+          return 'bg-[#EE541F] text-white font-bold';
+        }
+        if (status.indexOf('Enviado') !== -1) {
+          return 'bg-[#F5B800] text-[#141414] font-bold';
+        }
+        return 'bg-white text-neutral-700 border border-black/15 font-semibold';
+      }
+
+      // Render Vista 01 Bento
+      function renderBentoSummary() {
+        var list = document.getElementById('bento-review-list');
+        var countEl = document.getElementById('bento-cards-count');
+        if (countEl) countEl.textContent = appState.cards.length;
+        if (!list) return;
+
+        var topCards = appState.cards.slice(0, 4);
+        list.innerHTML = topCards.map(function (c) {
+          return (
+            '<div data-edit-card="' + escapeHtml(c.id) + '" class="bg-white rounded-2xl p-3.5 flex items-center justify-between gap-3 border border-black/[0.04] cursor-pointer hover:border-black/25 transition-colors">' +
+              '<div class="min-w-0">' +
+                '<div class="text-xs sm:text-sm font-bold text-[#141414] truncate">' + escapeHtml(c.title) + '</div>' +
+                '<div class="text-[11px] text-neutral-500 truncate mt-0.5">' + escapeHtml(c.olgaFeedback || c.idea) + '</div>' +
+              '</div>' +
+              '<span class="shrink-0 px-2.5 py-1 rounded-full text-[10px] ' + getStatusBadgeStyle(c.status) + '">' +
+                escapeHtml(c.status) +
+              '</span>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      // Render Tareas sueltas que generan avances
+      function renderLooseTasks() {
+        var container = document.getElementById('loose-tasks-list');
+        var countEl = document.getElementById('loose-tasks-count');
+        if (!container) return;
+
+        var list = appState.looseTasks || [];
+        if (countEl) countEl.textContent = list.length;
+
+        if (list.length === 0) {
+          container.innerHTML = '<p class="text-[11px] text-neutral-400 italic py-2">Escribe arriba cualquier avance rápido...</p>';
+          return;
+        }
+
+        container.innerHTML = list.map(function (item) {
+          return (
+            '<div class="group bg-white rounded-xl px-3 py-2 flex items-center gap-2 border border-black/[0.04]">' +
+              '<input type="checkbox" data-toggle-loose="' + escapeHtml(item.id) + '" ' + (item.done ? 'checked' : '') + ' class="w-3.5 h-3.5 accent-[#141414] rounded cursor-pointer shrink-0" />' +
+              '<input type="text" data-edit-loose="' + escapeHtml(item.id) + '" value="' + escapeHtml(item.text) + '" class="flex-1 min-w-0 bg-transparent text-xs font-medium ' + (item.done ? 'line-through text-neutral-400' : 'text-neutral-800') + ' focus:outline-none focus:text-[#141414]" title="Haz clic para editar este texto" />' +
+              '<button type="button" data-delete-loose="' + escapeHtml(item.id) + '" title="Eliminar nota" class="text-neutral-400 hover:text-[#EE541F] text-xs font-bold px-1 transition-colors">✕</button>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      // Render Vista 02 Tarjetas (SIN sub-bloque "Flujo validación Olga")
+      function renderCards() {
+        var grid = document.getElementById('cards-grid');
+        if (!grid) return;
+
+        var filtered = appState.cards.filter(function (c) {
+          return currentCardFilter === 'ALL' || c.status === currentCardFilter;
+        });
+
+        if (filtered.length === 0) {
+          grid.innerHTML =
+            '<div class="col-span-full bg-[#F6F6F6] rounded-[28px] p-10 text-center">' +
+              '<p class="font-editorial text-2xl text-neutral-700">No hay tarjetas con este estatus.</p>' +
+              '<button type="button" id="btn-empty-new-card" class="mt-4 px-5 py-2.5 rounded-full bg-[#141414] text-white text-xs font-bold">+ Crear Tarjeta</button>' +
+            '</div>';
+          return;
+        }
+
+        grid.innerHTML = filtered.map(function (card) {
+          var hasDrive = card.driveUrl && card.driveUrl.trim().length > 0;
+          var sentFormatted = formatDisplayDate(card.sentDate);
+          var secondSentFormatted = formatDisplayDate(card.secondSentDate);
+
+          var driveButtonHtml = hasDrive
+            ? '<a href="' + escapeHtml(card.driveUrl) + '" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-full bg-[#141414] hover:bg-neutral-800 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors"><span>Abrir / Descargar Drive</span><span>↗</span></a>'
+            : '<button type="button" data-edit-card="' + escapeHtml(card.id) + '" class="px-4 py-2 rounded-full bg-white hover:bg-neutral-200 text-neutral-700 border border-dashed border-black/30 text-xs font-bold inline-flex items-center gap-1.5"><span>+ Vincular carpeta Drive</span></button>';
+
+          var noteHtml = card.olgaFeedback
+            ? '<div class="w-full text-[11px] text-neutral-600 mt-1"><strong class="text-[#141414]">Observación:</strong> ' + escapeHtml(card.olgaFeedback) + '</div>'
+            : '';
+
+          var promisedHtml = card.promisedDate
+            ? '<span class="px-2.5 py-1 rounded-lg bg-white text-neutral-700 font-semibold">Entrega corregida: <strong class="text-[#141414]">' + escapeHtml(card.promisedDate) + '</strong></span>'
+            : '';
+
+          return (
+            '<article class="bento-card bg-[#F6F6F6] rounded-[28px] p-6 flex flex-col justify-between border border-black/[0.04]">' +
+              '<div>' +
+                '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                  '<span class="px-3 py-1 rounded-full bg-white text-[11px] font-bold text-neutral-700">' + escapeHtml(card.category) + '</span>' +
+                  '<span class="px-3 py-1 rounded-full text-[11px] ' + getStatusBadgeStyle(card.status) + '">' + escapeHtml(card.status) + '</span>' +
+                '</div>' +
+
+                '<h3 class="font-editorial text-2xl sm:text-[26px] font-semibold text-[#141414] mt-3 leading-snug">' +
+                  escapeHtml(card.title) +
+                '</h3>' +
+
+                '<div class="mt-3">' +
+                  '<div class="text-[10px] font-extrabold uppercase tracking-wider text-neutral-500">Idea general</div>' +
+                  '<p class="text-xs sm:text-[13px] text-neutral-800 mt-0.5 leading-relaxed">' + escapeHtml(card.idea) + '</p>' +
+                '</div>' +
+
+                '<div class="mt-3.5 bg-white rounded-2xl p-3.5 border border-black/[0.05]">' +
+                  '<div class="flex items-center justify-between mb-1">' +
+                    '<span class="text-[10px] font-extrabold uppercase tracking-wider text-neutral-500">Copy propuesto</span>' +
+                    '<button type="button" data-copy-card="' + escapeHtml(card.id) + '" class="text-[11px] font-bold text-[#141414] hover:underline">Copiar copy</button>' +
+                  '</div>' +
+                  '<p class="text-xs text-neutral-700 whitespace-pre-line leading-relaxed">' + escapeHtml(card.copy || 'Sin copy redactado aún.') + '</p>' +
+                '</div>' +
+
+                '<div class="mt-3.5">' +
+                  '<div class="text-[10px] font-extrabold uppercase tracking-wider text-neutral-500">Imágenes / Arte requerido</div>' +
+                  '<p class="text-xs text-neutral-700 mt-0.5 leading-relaxed">' + escapeHtml(card.images || 'Por definir') + '</p>' +
+                '</div>' +
+
+                '<div class="mt-4 pt-3 border-t border-black/[0.06] flex flex-wrap items-center gap-2 text-[11px]">' +
+                  '<span class="px-2.5 py-1 rounded-lg bg-white text-neutral-700 font-semibold">1er envío a Olga: <strong class="text-[#141414]">' + escapeHtml(sentFormatted) + '</strong></span>' +
+                  '<span class="px-2.5 py-1 rounded-lg ' + (card.secondSentDate ? 'bg-[#737E5D]/20 text-[#141414]' : 'bg-white text-neutral-500') + ' font-semibold">2do envío (rev. final): <strong class="text-[#141414]">' + escapeHtml(secondSentFormatted) + '</strong></span>' +
+                  promisedHtml +
+                  noteHtml +
+                '</div>' +
+              '</div>' +
+
+              '<div class="mt-4 pt-3.5 border-t border-black/[0.07] flex flex-wrap items-center justify-between gap-2">' +
+                driveButtonHtml +
+                '<div class="flex items-center gap-1.5">' +
+                  '<button type="button" data-edit-card="' + escapeHtml(card.id) + '" class="px-3.5 py-2 rounded-full bg-white hover:bg-neutral-200 text-xs font-bold text-[#141414] transition-colors">Editar</button>' +
+                  '<button type="button" data-delete-card="' + escapeHtml(card.id) + '" title="Eliminar tarjeta" class="w-8 h-8 rounded-full bg-white hover:bg-[#EE541F] hover:text-white text-neutral-500 flex items-center justify-center text-xs font-bold transition-colors">✕</button>' +
+                '</div>' +
+              '</div>' +
+            '</article>'
+          );
+        }).join('');
+      }
+
+      // Render Vista 03 Minutas
+      function renderMinutes() {
+        var container = document.getElementById('minutes-list');
+        if (!container) return;
+
+        container.innerHTML = appState.minutes.map(function (min) {
+          var sectionsHtml = min.sections.map(function (sec) {
+            var itemsHtml = sec.items.map(function (it) {
+              return '<li class="text-xs sm:text-[13px] text-neutral-800 leading-relaxed flex items-start gap-2"><span class="text-[#EE541F] font-bold">•</span><span>' + escapeHtml(it) + '</span></li>';
+            }).join('');
+
+            return (
+              '<div class="bg-white rounded-2xl p-5 border border-black/[0.04]">' +
+                '<h4 class="text-xs font-extrabold uppercase tracking-wider text-[#141414] mb-2.5">' + escapeHtml(sec.heading) + '</h4>' +
+                '<ul class="space-y-2">' + itemsHtml + '</ul>' +
+              '</div>'
+            );
+          }).join('');
+
+          return (
+            '<article class="bg-[#F6F6F6] rounded-[28px] p-6 sm:p-8 border border-black/[0.04]">' +
+              '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-black/10">' +
+                '<div>' +
+                  '<span class="px-3 py-1 rounded-full bg-[#737E5D] text-white text-[10px] font-extrabold uppercase tracking-widest">' + escapeHtml(min.date) + '</span>' +
+                  '<h3 class="font-editorial text-2xl sm:text-3xl font-semibold text-[#141414] mt-2">' + escapeHtml(min.title) + '</h3>' +
+                '</div>' +
+                '<div class="text-xs font-semibold text-neutral-500">' + escapeHtml(min.participants || '') + '</div>' +
+              '</div>' +
+              '<div class="mt-5 grid grid-cols-1 md:grid-cols-2 gap-4">' + sectionsHtml + '</div>' +
+            '</article>'
+          );
+        }).join('');
+      }
+
+      // Render Vista 04 Equipo enterado (Jon, Olga, Lucy, Jess)
+      function renderTeamInformed() {
+        var container = document.getElementById('team-informed-list');
+        var counter = document.getElementById('team-informed-counter');
+        if (!container) return;
+
+        var members = appState.teamInformed || [];
+        var informedCount = members.filter(function (m) { return m.informed; }).length;
+        if (counter) counter.textContent = informedCount + '/' + members.length;
+
+        container.innerHTML = members.map(function (member) {
+          return (
+            '<div class="bg-white/90 rounded-xl p-2.5 flex flex-col gap-1.5">' +
+              '<div class="flex items-center justify-between gap-2">' +
+                '<label class="flex items-center gap-2 cursor-pointer">' +
+                  '<input type="checkbox" data-toggle-informed="' + escapeHtml(member.id) + '" ' + (member.informed ? 'checked' : '') + ' class="w-4 h-4 accent-[#141414] rounded cursor-pointer" />' +
+                  '<span class="text-xs font-extrabold text-[#141414]">' + escapeHtml(member.name) + '</span>' +
+                  '<span class="text-[10px] font-semibold text-neutral-500">· ' + escapeHtml(member.role) + '</span>' +
+                '</label>' +
+                '<span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase ' + (member.informed ? 'bg-[#737E5D] text-white' : 'bg-neutral-200 text-neutral-600') + '">' +
+                  (member.informed ? 'Enterado ✓' : 'Pendiente') +
+                '</span>' +
+              '</div>' +
+              '<input type="text" data-note-informed="' + escapeHtml(member.id) + '" value="' + escapeHtml(member.note || '') + '" placeholder="Nota de confirmación para ' + escapeHtml(member.name) + '..." class="w-full px-2.5 py-1 rounded-lg bg-[#F6F6F6] text-[11px] text-neutral-800 placeholder:text-neutral-400 focus:outline-none focus:bg-white focus:ring-1 focus:ring-[#141414]" />' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      // Render Vista 04 Checklist de Seguimiento
+      function renderTasks() {
+        var list = document.getElementById('tasks-list');
+        if (!list) return;
+
+        var filteredTasks = appState.tasks.filter(function (t) {
+          return currentTaskOwnerFilter === 'ALL' || t.owner === currentTaskOwnerFilter;
+        });
+
+        if (filteredTasks.length === 0) {
+          list.innerHTML = '<div class="bg-white rounded-2xl p-6 text-center text-xs text-neutral-500">No hay pendientes asignados a este responsable.</div>';
+          return;
+        }
+
+        list.innerHTML = filteredTasks.map(function (task) {
+          var dueHtml = task.due
+            ? '<span class="text-[11px] text-neutral-500 font-medium">Fecha: ' + escapeHtml(task.due) + '</span>'
+            : '';
+
+          return (
+            '<div class="bg-white rounded-2xl p-4 flex items-center justify-between gap-3 border border-black/[0.04] transition-opacity ' + (task.done ? 'opacity-55' : '') + '">' +
+              '<label class="flex items-start gap-3 cursor-pointer flex-1">' +
+                '<input type="checkbox" data-toggle-task="' + escapeHtml(task.id) + '" ' + (task.done ? 'checked' : '') + ' class="mt-1 w-4 h-4 accent-[#141414] rounded cursor-pointer" />' +
+                '<div>' +
+                  '<span class="text-xs sm:text-sm font-semibold ' + (task.done ? 'line-through text-neutral-500' : 'text-[#141414]') + '">' +
+                    escapeHtml(task.text) +
+                  '</span>' +
+                  '<div class="flex flex-wrap items-center gap-2 mt-1">' +
+                    '<span class="px-2.5 py-0.5 rounded-full bg-[#F6F6F6] text-[10px] font-extrabold text-[#141414]">Resp: ' + escapeHtml(task.owner) + '</span>' +
+                    dueHtml +
+                  '</div>' +
+                '</div>' +
+              '</label>' +
+              '<button type="button" data-delete-task="' + escapeHtml(task.id) + '" title="Eliminar pendiente" class="text-neutral-400 hover:text-[#EE541F] text-xs font-bold px-2">✕</button>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      function refreshAllUI() {
+        renderBentoSummary();
+        renderLooseTasks();
+        renderCards();
+        renderMinutes();
+        renderTeamInformed();
+        renderTasks();
+      }
+
+      // Modal Tarjeta
+      function openCardModal(cardId) {
+        var modal = document.getElementById('card-modal');
+        var form = document.getElementById('card-form');
+        if (!modal || !form) return;
+
+        form.reset();
+
+        if (cardId) {
+          var card = appState.cards.find(function (c) { return c.id === cardId; });
+          if (!card) return;
+          document.getElementById('modal-title').textContent = 'Editar Tarjeta de Contenido';
+          document.getElementById('field-id').value = card.id;
+          document.getElementById('field-title').value = card.title || '';
+          document.getElementById('field-category').value = card.category || 'Todos los niveles';
+          document.getElementById('field-idea').value = card.idea || '';
+          document.getElementById('field-copy').value = card.copy || '';
+          document.getElementById('field-images').value = card.images || '';
+          document.getElementById('field-drive').value = card.driveUrl || '';
+          document.getElementById('field-status').value = card.status || 'En proceso';
+          document.getElementById('field-sent-date').value = /^\d{4}-\d{2}-\d{2}$/.test(card.sentDate || '') ? card.sentDate : '';
+          document.getElementById('field-second-sent-date').value = /^\d{4}-\d{2}-\d{2}$/.test(card.secondSentDate || '') ? card.secondSentDate : '';
+          document.getElementById('field-feedback').value = card.olgaFeedback || '';
+          document.getElementById('field-promised-date').value = card.promisedDate || '';
+        } else {
+          document.getElementById('modal-title').textContent = 'Alta de Nueva Tarjeta / Tema';
+          document.getElementById('field-id').value = '';
+          document.getElementById('field-status').value = 'En proceso';
+        }
+
+        modal.classList.remove('hidden');
+      }
+
+      function closeCardModal() {
+        var modal = document.getElementById('card-modal');
+        if (modal) modal.classList.add('hidden');
+      }
+
+      function copyCardText(cardId) {
+        var card = appState.cards.find(function (c) { return c.id === cardId; });
+        if (!card || !card.copy) {
+          showToast('Esta tarjeta aún no tiene copy');
+          return;
+        }
+        var ta = document.createElement('textarea');
+        ta.value = card.copy;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('Copy copiado al portapapeles');
+        } catch (err) {
+          showToast('No se pudo copiar automáticamente');
+        }
+        document.body.removeChild(ta);
+      }
+
+      // Exportar / Importar JSON
+      function exportWorkspaceJSON() {
+        var blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'escritorio-colegio-skinner.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Respaldo JSON descargado');
+      }
+
+      function importWorkspaceJSON(file) {
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function (ev) {
+          try {
+            var imported = JSON.parse(ev.target.result);
+            if (imported && Array.isArray(imported.cards)) {
+              if (!Array.isArray(imported.looseTasks)) imported.looseTasks = cloneDefault().looseTasks;
+              if (!Array.isArray(imported.teamInformed)) imported.teamInformed = cloneDefault().teamInformed;
+              if (!Array.isArray(imported.minutes)) imported.minutes = cloneDefault().minutes;
+              if (!Array.isArray(imported.tasks)) imported.tasks = cloneDefault().tasks;
+              appState = imported;
+              saveState();
+              showToast('Escritorio restaurado desde JSON');
+            } else {
+              showToast('El archivo JSON no tiene un formato válido');
+            }
+          } catch (err) {
+            showToast('Error al leer el archivo JSON');
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      // Inicialización y Delegación Segura de Eventos
+      document.addEventListener('DOMContentLoaded', function () {
+        refreshAllUI();
+
+        // Navegación principal
+        document.querySelectorAll('.nav-tab').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            switchTab(btn.getAttribute('data-tab'));
+          });
+        });
+
+        // Botones internos que cambian de pestaña
+        document.querySelectorAll('[data-go-tab]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            switchTab(btn.getAttribute('data-go-tab'));
+          });
+        });
+
+        // Botones nueva tarjeta
+        ['btn-hero-new-card', 'btn-bento-add-card', 'btn-cards-new'].forEach(function (btnId) {
+          var el = document.getElementById(btnId);
+          if (el) {
+            el.addEventListener('click', function () {
+              openCardModal(null);
+            });
+          }
+        });
+
+        // Cerrar modal
+        ['btn-close-modal', 'btn-cancel-modal'].forEach(function (btnId) {
+          var el = document.getElementById(btnId);
+          if (el) {
+            el.addEventListener('click', closeCardModal);
+          }
+        });
+
+        // Guardar formulario de tarjeta
+        var cardForm = document.getElementById('card-form');
+        if (cardForm) {
+          cardForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            var id = document.getElementById('field-id').value;
+            var cardData = {
+              id: id || 'card-' + Date.now(),
+              title: document.getElementById('field-title').value.trim(),
+              category: document.getElementById('field-category').value,
+              idea: document.getElementById('field-idea').value.trim(),
+              copy: document.getElementById('field-copy').value.trim(),
+              images: document.getElementById('field-images').value.trim(),
+              driveUrl: document.getElementById('field-drive').value.trim(),
+              status: document.getElementById('field-status').value,
+              sentDate: document.getElementById('field-sent-date').value,
+              secondSentDate: document.getElementById('field-second-sent-date').value,
+              olgaFeedback: document.getElementById('field-feedback').value.trim(),
+              promisedDate: document.getElementById('field-promised-date').value.trim()
+            };
+
+            if (id) {
+              var idx = appState.cards.findIndex(function (c) { return c.id === id; });
+              if (idx !== -1) appState.cards[idx] = cardData;
+              showToast('Tarjeta actualizada');
+            } else {
+              appState.cards.unshift(cardData);
+              showToast('Nueva tarjeta creada');
+            }
+
+            saveState();
+            closeCardModal();
+          });
+        }
+
+        // Filtros de tarjetas
+        var cardFilterBar = document.getElementById('card-filter-bar');
+        if (cardFilterBar) {
+          cardFilterBar.addEventListener('click', function (e) {
+            var btn = e.target.closest('[data-status-filter]');
+            if (!btn) return;
+            currentCardFilter = btn.getAttribute('data-status-filter');
+            cardFilterBar.querySelectorAll('.card-filter-pill').forEach(function (pill) {
+              if (pill.getAttribute('data-status-filter') === currentCardFilter) {
+                pill.classList.remove('bg-[#F6F6F6]', 'text-neutral-700', 'font-semibold');
+                pill.classList.add('bg-[#141414]', 'text-white', 'font-bold');
+              } else {
+                pill.classList.add('bg-[#F6F6F6]', 'text-neutral-700', 'font-semibold');
+                pill.classList.remove('bg-[#141414]', 'text-white', 'font-bold');
+              }
+            });
+            renderCards();
+          });
+        }
+
+        // Formulario Tareas sueltas que generan avances
+        var formLoose = document.getElementById('form-loose-task');
+        if (formLoose) {
+          formLoose.addEventListener('submit', function (e) {
+            e.preventDefault();
+            var input = document.getElementById('input-loose-task');
+            var text = input.value.trim();
+            if (!text) return;
+            appState.looseTasks.unshift({
+              id: 'lt-' + Date.now(),
+              text: text,
+              done: false
+            });
+            input.value = '';
+            saveState();
+            showToast('Avance rápido agregado');
+          });
+        }
+
+        // Eventos en lista de tareas sueltas
+        var looseList = document.getElementById('loose-tasks-list');
+        if (looseList) {
+          looseList.addEventListener('change', function (e) {
+            var toggleId = e.target.getAttribute('data-toggle-loose');
+            if (toggleId) {
+              var item = appState.looseTasks.find(function (t) { return t.id === toggleId; });
+              if (item) {
+                item.done = !item.done;
+                saveState();
+              }
+              return;
+            }
+            var editId = e.target.getAttribute('data-edit-loose');
+            if (editId) {
+              var newVal = e.target.value.trim();
+              if (!newVal) {
+                appState.looseTasks = appState.looseTasks.filter(function (t) { return t.id !== editId; });
+              } else {
+                var target = appState.looseTasks.find(function (t) { return t.id === editId; });
+                if (target) target.text = newVal;
+              }
+              saveState();
+              showToast('Nota actualizada');
+            }
+          });
+
+          looseList.addEventListener('click', function (e) {
+            var delBtn = e.target.closest('[data-delete-loose]');
+            if (!delBtn) return;
+            var delId = delBtn.getAttribute('data-delete-loose');
+            appState.looseTasks = appState.looseTasks.filter(function (t) { return t.id !== delId; });
+            saveState();
+          });
+        }
+
+        // Minutas: abrir/cerrar formulario y guardar
+        var btnToggleMinute = document.getElementById('btn-toggle-minute-form');
+        var formMinute = document.getElementById('form-new-minute');
+        var btnCancelMinute = document.getElementById('btn-cancel-minute');
+
+        if (btnToggleMinute && formMinute) {
+          btnToggleMinute.addEventListener('click', function () {
+            formMinute.classList.toggle('hidden');
+          });
+        }
+        if (btnCancelMinute && formMinute) {
+          btnCancelMinute.addEventListener('click', function () {
+            formMinute.classList.add('hidden');
+          });
+        }
+        if (formMinute) {
+          formMinute.addEventListener('submit', function (e) {
+            e.preventDefault();
+            var title = document.getElementById('minute-title').value.trim();
+            var date = document.getElementById('minute-date').value.trim();
+            var lines = document.getElementById('minute-notes').value
+              .split('\n')
+              .map(function (l) { return l.trim(); })
+              .filter(function (l) { return l.length > 0; });
+
+            if (!title || lines.length === 0) return;
+
+            appState.minutes.unshift({
+              id: 'min-' + Date.now(),
+              title: title,
+              date: date,
+              participants: 'Olga & Jon · Seguimiento Colegio Skinner',
+              sections: [
+                {
+                  heading: 'Acuerdos y puntos registrados',
+                  items: lines
+                }
+              ]
+            });
+
+            formMinute.reset();
+            formMinute.classList.add('hidden');
+            saveState();
+            showToast('Nueva minuta registrada');
+          });
+        }
+
+        // Equipo enterado (Vista 04)
+        var teamInformedList = document.getElementById('team-informed-list');
+        if (teamInformedList) {
+          teamInformedList.addEventListener('change', function (e) {
+            var toggleId = e.target.getAttribute('data-toggle-informed');
+            if (toggleId) {
+              var member = appState.teamInformed.find(function (m) { return m.id === toggleId; });
+              if (member) {
+                member.informed = !member.informed;
+                saveState();
+                showToast(member.name + ': ' + (member.informed ? 'marcado como enterado' : 'marcado como pendiente'));
+              }
+              return;
+            }
+            var noteId = e.target.getAttribute('data-note-informed');
+            if (noteId) {
+              var mTarget = appState.teamInformed.find(function (m) { return m.id === noteId; });
+              if (mTarget) {
+                mTarget.note = e.target.value.trim();
+                saveState();
+                showToast('Nota guardada');
+              }
+            }
+          });
+        }
+
+        // Checklist de seguimiento (Vista 04)
+        var taskOwnerFilters = document.getElementById('task-owner-filters');
+        if (taskOwnerFilters) {
+          taskOwnerFilters.addEventListener('click', function (e) {
+            var btn = e.target.closest('[data-owner-filter]');
+            if (!btn) return;
+            currentTaskOwnerFilter = btn.getAttribute('data-owner-filter');
+            taskOwnerFilters.querySelectorAll('.task-owner-pill').forEach(function (pill) {
+              if (pill.getAttribute('data-owner-filter') === currentTaskOwnerFilter) {
+                pill.classList.remove('bg-white', 'text-[#141414]', 'font-semibold');
+                pill.classList.add('bg-[#141414]', 'text-white', 'font-bold');
+              } else {
+                pill.classList.add('bg-white', 'text-[#141414]', 'font-semibold');
+                pill.classList.remove('bg-[#141414]', 'text-white', 'font-bold');
+              }
+            });
+            renderTasks();
+          });
+        }
+
+        var formNewTask = document.getElementById('form-new-task');
+        if (formNewTask) {
+          formNewTask.addEventListener('submit', function (e) {
+            e.preventDefault();
+            var textInput = document.getElementById('new-task-text');
+            var ownerInput = document.getElementById('new-task-owner');
+            var dueInput = document.getElementById('new-task-due');
+            var text = textInput.value.trim();
+            if (!text) return;
+
+            appState.tasks.unshift({
+              id: 'task-' + Date.now(),
+              text: text,
+              owner: ownerInput.value,
+              due: dueInput.value.trim(),
+              done: false
+            });
+
+            textInput.value = '';
+            dueInput.value = '';
+            saveState();
+            showToast('Pendiente agregado');
+          });
+        }
+
+        var tasksList = document.getElementById('tasks-list');
+        if (tasksList) {
+          tasksList.addEventListener('change', function (e) {
+            var toggleId = e.target.getAttribute('data-toggle-task');
+            if (!toggleId) return;
+            var task = appState.tasks.find(function (t) { return t.id === toggleId; });
+            if (task) {
+              task.done = !task.done;
+              saveState();
+            }
+          });
+
+          tasksList.addEventListener('click', function (e) {
+            var delBtn = e.target.closest('[data-delete-task]');
+            if (!delBtn) return;
+            var delId = delBtn.getAttribute('data-delete-task');
+            appState.tasks = appState.tasks.filter(function (t) { return t.id !== delId; });
+            saveState();
+          });
+        }
+
+        // Delegación global para botones de tarjetas (Editar, Eliminar, Copiar)
+        document.body.addEventListener('click', function (e) {
+          var editBtn = e.target.closest('[data-edit-card]');
+          if (editBtn) {
+            openCardModal(editBtn.getAttribute('data-edit-card'));
+            return;
+          }
+
+          var copyBtn = e.target.closest('[data-copy-card]');
+          if (copyBtn) {
+            copyCardText(copyBtn.getAttribute('data-copy-card'));
+            return;
+          }
+
+          var delBtn = e.target.closest('[data-delete-card]');
+          if (delBtn) {
+            var cardId = delBtn.getAttribute('data-delete-card');
+            appState.cards = appState.cards.filter(function (c) { return c.id !== cardId; });
+            saveState();
+            showToast('Tarjeta eliminada');
+            return;
+          }
+
+          if (e.target.id === 'btn-empty-new-card') {
+            openCardModal(null);
+          }
+        });
+
+        // Exportar / Importar JSON
+        var btnExport = document.getElementById('btn-export-json');
+        if (btnExport) {
+          btnExport.addEventListener('click', exportWorkspaceJSON);
+        }
+
+        var inputImport = document.getElementById('input-import-json');
+        if (inputImport) {
+          inputImport.addEventListener('change', function (e) {
+            if (e.target.files && e.target.files[0]) {
+              importWorkspaceJSON(e.target.files[0]);
+              e.target.value = '';
+            }
+          });
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
