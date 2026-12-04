@@ -5,18 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Escritorio de trabajo · Colegio Skinner</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Firebase v10 Compat SDK (App + Realtime Database) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg-canvas: #EFEFEF;
+      --bg-canvas: #FAF9F5;
       --card-surface: #FFFFFF;
-      --olive-accent: #737E5D;
-      --terracotta-accent: #EE541F;
-      --amber-accent: #F5B800;
-      --ink-black: #141414;
-      --muted-surface: #F6F6F6;
+      --olive-accent: #7E8D68;
+      --terracotta-accent: #E64815;
+      --amber-accent: #F7B500;
+      --ink-black: #111111;
+      --muted-surface: #F3F1EB;
     }
 
     body {
@@ -27,7 +30,11 @@
     }
 
     .font-editorial {
-      font-family: 'Fraunces', Georgia, serif;
+      font-family: Georgia, 'Times New Roman', serif;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
     }
 
     .bento-card {
@@ -36,7 +43,14 @@
 
     .bento-card:hover {
       transform: translateY(-2px);
-      box-shadow: 0 14px 32px rgba(20, 20, 20, 0.06);
+      box-shadow: 0 14px 32px rgba(17, 17, 17, 0.06);
+    }
+
+    /* Textareas de tareas sueltas con mínimo 3 líneas visibles sin truncar */
+    .loose-task-textarea {
+      min-height: 4.8em;
+      line-height: 1.5;
+      resize: vertical;
     }
 
     /* Mejora visual para inputs tipo date (calendario pop-up) */
@@ -52,7 +66,6 @@
       background-color: rgba(0, 0, 0, 0.06);
     }
 
-    /* Scrollbar sutil */
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -61,34 +74,40 @@
       background: transparent;
     }
     ::-webkit-scrollbar-thumb {
-      background: rgba(20, 20, 20, 0.16);
+      background: rgba(17, 17, 17, 0.16);
       border-radius: 999px;
     }
   </style>
 </head>
-<body class="min-h-screen p-3 sm:p-6 md:p-8">
+<body class="min-h-screen p-3 sm:p-6 md:p-8 bg-[#FAF9F5] text-[#111111]">
 
   <!-- Contenedor Principal Estilo Editorial Suizo -->
-  <div class="max-w-[1380px] mx-auto bg-white rounded-[32px] sm:rounded-[44px] shadow-[0_24px_70px_rgba(20,20,20,0.06)] border border-black/[0.04] overflow-hidden">
+  <div class="max-w-[1380px] mx-auto bg-white rounded-[32px] sm:rounded-[44px] shadow-[0_24px_70px_rgba(17,17,17,0.06)] border border-black/[0.05] overflow-hidden">
 
     <!-- Barra de Navegación Superior -->
-    <header class="px-5 sm:px-10 pt-6 pb-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-black/[0.05]">
+    <header class="px-5 sm:px-10 pt-6 pb-4 flex flex-col xl:flex-row xl:items-center justify-between gap-4 border-b border-black/[0.06]">
       <!-- Marca / Identificador -->
-      <div class="flex items-center justify-between">
+      <div class="flex items-center justify-between gap-3">
         <div class="flex items-center gap-3">
-          <div class="w-9 h-9 rounded-full bg-[#141414] text-white flex items-center justify-center font-extrabold text-sm tracking-tighter">
+          <div class="w-9 h-9 rounded-full bg-[#111111] text-white flex items-center justify-center font-extrabold text-sm tracking-tighter">
             SK
           </div>
           <div class="leading-tight">
-            <div class="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#141414]">COLEGIO SKINNER</div>
+            <div class="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#111111]">COLEGIO SKINNER</div>
             <div class="text-[11px] font-medium text-neutral-500">Escritorio de Marketing Digital · Jon</div>
           </div>
         </div>
+
+        <!-- Indicador de estado Firebase / Local -->
+        <span id="sync-status-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FAF9F5] border border-black/10 text-[10px] font-bold text-neutral-700">
+          <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-[#F7B500]"></span>
+          <span id="sync-status-text">Modo Local (pendiente vincular Firebase)</span>
+        </span>
       </div>
 
       <!-- Pestañas de Navegación con Superíndice -->
-      <nav aria-label="Secciones principales" class="flex flex-wrap items-center gap-2 sm:gap-5">
-        <button type="button" data-tab="bento" class="nav-tab px-3.5 py-2 rounded-full bg-[#141414] text-white text-xs font-extrabold tracking-wider uppercase transition-colors">
+      <nav aria-label="Secciones principales" class="flex flex-wrap items-center gap-2 sm:gap-4">
+        <button type="button" data-tab="bento" class="nav-tab px-3.5 py-2 rounded-full bg-[#111111] text-white text-xs font-extrabold tracking-wider uppercase transition-colors">
           INICIO / BENTO<sup class="ml-0.5 text-[9px] opacity-75">01</sup>
         </button>
         <button type="button" data-tab="cards" class="nav-tab px-3.5 py-2 rounded-full bg-transparent text-neutral-600 hover:text-black text-xs font-bold tracking-wider uppercase transition-colors">
@@ -102,13 +121,17 @@
         </button>
       </nav>
 
-      <!-- Respaldo Portátil JSON -->
-      <div class="flex items-center gap-2">
-        <button type="button" id="btn-export-json" class="px-3.5 py-2 rounded-full bg-[#F6F6F6] hover:bg-neutral-200 text-[#141414] text-[11px] font-bold transition-colors">
-          ↓ Exportar JSON
+      <!-- Historial de Versiones Diarias y Respaldo JSON -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" id="btn-open-history" class="px-3.5 py-2 rounded-full bg-[#F7B500] hover:bg-[#e5a800] text-[#111111] text-[11px] font-extrabold transition-colors inline-flex items-center gap-1.5">
+          <span>🕒 Historial / Versiones</span>
+          <span id="versions-count-pill" class="px-1.5 py-0.2 rounded-full bg-[#111111] text-white text-[10px]">1</span>
         </button>
-        <label class="px-3.5 py-2 rounded-full bg-[#F6F6F6] hover:bg-neutral-200 text-[#141414] text-[11px] font-bold cursor-pointer transition-colors">
-          ↑ Importar JSON
+        <button type="button" id="btn-export-json" class="px-3 py-2 rounded-full bg-[#FAF9F5] hover:bg-neutral-200 border border-black/10 text-[#111111] text-[11px] font-bold transition-colors">
+          ↓ JSON
+        </button>
+        <label class="px-3 py-2 rounded-full bg-[#FAF9F5] hover:bg-neutral-200 border border-black/10 text-[#111111] text-[11px] font-bold cursor-pointer transition-colors">
+          ↑ JSON
           <input type="file" id="input-import-json" accept=".json" class="hidden" />
         </label>
       </div>
@@ -116,28 +139,27 @@
 
     <!-- Cabecera Tipográfica Monumental con Trazo Orgánico Ámbar -->
     <section class="relative px-5 sm:px-10 pt-6 pb-8 overflow-hidden">
-      <!-- Cinta SVG curva color ámbar detrás del titular -->
       <svg aria-hidden="true" viewBox="0 0 1200 180" fill="none" class="w-full h-24 sm:h-36 md:h-44 object-cover pointer-events-none select-none">
-        <path d="M-40 115 C 140 15, 290 165, 490 85 C 670 15, 840 175, 1040 75 C 1120 35, 1180 65, 1240 50" stroke="#F5B800" stroke-width="34" stroke-linecap="round" />
+        <path d="M-40 115 C 140 15, 290 165, 490 85 C 670 15, 840 175, 1040 75 C 1120 35, 1180 65, 1240 50" stroke="#F7B500" stroke-width="34" stroke-linecap="round" />
       </svg>
 
       <div class="-mt-20 sm:-mt-32 md:-mt-40 relative z-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/90 backdrop-blur border border-black/10 text-[11px] font-extrabold uppercase tracking-widest text-[#141414] mb-2">
-            <span class="w-2 h-2 rounded-full bg-[#EE541F]"></span>
+          <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/95 backdrop-blur border border-black/10 text-[11px] font-extrabold uppercase tracking-widest text-[#111111] mb-2">
+            <span class="w-2 h-2 rounded-full bg-[#E64815]"></span>
             Repositorio Operativo · Ciclo Inscripciones
           </span>
-          <h1 class="text-5xl sm:text-7xl md:text-[96px] font-extrabold tracking-[-0.04em] leading-[0.9] text-[#141414] select-none">
+          <h1 class="text-5xl sm:text-7xl md:text-[96px] font-extrabold tracking-[-0.04em] leading-[0.9] text-[#111111] select-none">
             SKINNER
           </h1>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2.5 bg-white/95 backdrop-blur px-4 py-3 rounded-2xl border border-black/[0.07] shadow-sm">
+        <div class="flex flex-wrap items-center gap-2.5 bg-white/95 backdrop-blur px-4 py-3 rounded-2xl border border-black/[0.08] shadow-sm">
           <div class="text-right">
             <div class="text-[10px] font-extrabold uppercase tracking-wider text-neutral-400">Última sincronización</div>
-            <div class="text-xs font-bold text-[#141414]">Minuta Olga – Jon · Jue 3 Dic, 6:00 pm</div>
+            <div class="text-xs font-bold text-[#111111]">Minuta Olga – Jon · Jue 3 Dic, 6:00 pm</div>
           </div>
-          <button type="button" id="btn-hero-new-card" class="px-4 py-2.5 rounded-full bg-[#141414] hover:bg-neutral-800 text-white text-xs font-bold transition-colors">
+          <button type="button" id="btn-hero-new-card" class="px-4 py-2.5 rounded-full bg-[#111111] hover:bg-neutral-800 text-white text-xs font-bold transition-colors">
             + Nueva Tarjeta
           </button>
         </div>
@@ -148,20 +170,19 @@
     <!-- VISTA 01: INICIO / BENTO                                  -->
     <!-- ========================================================= -->
     <main id="view-bento" class="px-5 sm:px-10 pb-10 space-y-6">
-      <!-- Fila Superior Bento -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
 
         <!-- Tarjeta 1: Revisión con Olga (4 publicaciones actuales) -->
-        <div class="lg:col-span-5 bento-card bg-[#F6F6F6] rounded-[28px] p-6 sm:p-7 flex flex-col justify-between border border-black/[0.04]">
+        <div class="lg:col-span-5 bento-card bg-[#FAF9F5] rounded-[28px] p-6 sm:p-7 flex flex-col justify-between border border-black/[0.06]">
           <div>
             <div class="flex items-center justify-between gap-2">
-              <span class="px-3 py-1 rounded-full bg-white text-[11px] font-extrabold uppercase tracking-wider text-[#141414]">
+              <span class="px-3 py-1 rounded-full bg-white border border-black/10 text-[11px] font-extrabold uppercase tracking-wider text-[#111111]">
                 Validación Interna · Olga
               </span>
               <span class="text-xs font-bold text-neutral-500">4 piezas</span>
             </div>
 
-            <h2 class="font-editorial text-3xl sm:text-4xl font-semibold text-[#141414] mt-4 leading-tight">
+            <h2 class="font-editorial text-3xl sm:text-4xl font-semibold text-[#111111] mt-4 leading-tight">
               Revisión de publicaciones
             </h2>
             <p class="text-xs sm:text-sm text-neutral-600 mt-1.5">
@@ -172,9 +193,9 @@
             <div id="bento-review-list" class="mt-5 space-y-2.5"></div>
           </div>
 
-          <div class="mt-6 pt-4 border-t border-black/[0.07] flex items-center justify-between">
+          <div class="mt-6 pt-4 border-t border-black/[0.08] flex items-center justify-between">
             <span class="text-xs font-semibold text-neutral-500">Repositorios y fechas en tarjetas</span>
-            <button type="button" data-go-tab="cards" class="w-10 h-10 rounded-full bg-[#141414] hover:bg-neutral-800 text-white flex items-center justify-center text-base font-bold transition-colors" title="Ver todas las tarjetas">
+            <button type="button" data-go-tab="cards" class="w-10 h-10 rounded-full bg-[#111111] hover:bg-neutral-800 text-white flex items-center justify-center text-base font-bold transition-colors" title="Ver todas las tarjetas">
               ↗
             </button>
           </div>
@@ -185,8 +206,8 @@
 
           <!-- Sub-fila superior: Estrategia Verde Oliva + Botón Rápido -->
           <div class="grid grid-cols-1 sm:grid-cols-12 gap-5">
-            <!-- Bloque Verde Oliva (#737E5D) -->
-            <div class="sm:col-span-8 bento-card bg-[#737E5D] rounded-[28px] p-6 sm:p-7 text-white flex flex-col justify-between">
+            <!-- Bloque Verde Oliva (#7E8D68) -->
+            <div class="sm:col-span-8 bento-card bg-[#7E8D68] rounded-[28px] p-6 sm:p-7 text-white flex flex-col justify-between">
               <div>
                 <div class="flex items-start justify-between gap-2">
                   <span class="px-3 py-1 rounded-full bg-black/20 text-[10px] font-extrabold uppercase tracking-widest">
@@ -223,24 +244,24 @@
 
             <!-- Columna Lateral: Acceso rápido + Indicadores -->
             <div class="sm:col-span-4 flex flex-col gap-4">
-              <button type="button" data-go-tab="cards" class="bento-card bg-[#F6F6F6] hover:bg-neutral-200/80 rounded-[24px] p-5 text-left flex flex-col justify-between border border-black/[0.04]">
+              <button type="button" data-go-tab="cards" class="bento-card bg-[#FAF9F5] hover:bg-neutral-200/70 rounded-[24px] p-5 text-left flex flex-col justify-between border border-black/[0.06]">
                 <span class="text-[11px] font-extrabold uppercase tracking-wider text-neutral-500">Repositorio</span>
                 <div class="mt-3 flex items-center justify-between">
-                  <span class="font-editorial text-xl font-semibold text-[#141414]">Tarjetas &amp; Drive</span>
+                  <span class="font-editorial text-xl font-semibold text-[#111111]">Tarjetas &amp; Drive</span>
                   <span class="text-lg font-bold">▶</span>
                 </div>
               </button>
 
-              <div class="bento-card bg-[#141414] text-white rounded-[24px] p-5 flex-1 flex flex-col justify-between">
+              <div class="bento-card bg-[#111111] text-white rounded-[24px] p-5 flex-1 flex flex-col justify-between">
                 <div class="flex items-center justify-between">
                   <span class="text-[10px] font-extrabold uppercase tracking-widest text-white/60">Activos</span>
-                  <span id="bento-cards-count" class="px-2.5 py-0.5 rounded-full bg-[#F5B800] text-[#141414] text-xs font-extrabold">8</span>
+                  <span id="bento-cards-count" class="px-2.5 py-0.5 rounded-full bg-[#F7B500] text-[#111111] text-xs font-extrabold">8</span>
                 </div>
                 <div class="mt-3">
                   <div class="font-editorial text-xl font-medium leading-snug">Temas listos para producción</div>
-                  <p class="text-[11px] text-white/70 mt-1">Con copy, arte requerido, fechas y carpeta Drive.</p>
+                  <p class="text-[11px] text-white/70 mt-1">Con nivel académico, copy, arte, fechas y Drive.</p>
                 </div>
-                <button type="button" id="btn-bento-add-card" class="mt-4 w-full py-2 rounded-full bg-white text-[#141414] hover:bg-[#F5B800] text-xs font-extrabold transition-colors">
+                <button type="button" id="btn-bento-add-card" class="mt-4 w-full py-2 rounded-full bg-white text-[#111111] hover:bg-[#F7B500] text-xs font-extrabold transition-colors">
                   + Alta de tema
                 </button>
               </div>
@@ -249,109 +270,76 @@
 
           <!-- Sub-fila inferior: Tareas sueltas que generan avances + Festivales Terracota -->
           <div class="grid grid-cols-1 sm:grid-cols-12 gap-5">
-            <!-- Bloque: Tareas sueltas que generan avances -->
-            <div class="sm:col-span-6 bento-card bg-[#F6F6F6] rounded-[26px] p-5 sm:p-6 flex flex-col justify-between border border-black/[0.04]">
+            <!-- Bloque: Tareas sueltas que generan avances (con mínimo 3 líneas visibles por tarea) -->
+            <div class="sm:col-span-7 bento-card bg-[#FAF9F5] rounded-[26px] p-5 sm:p-6 flex flex-col justify-between border border-black/[0.06]">
               <div>
                 <div class="flex items-center justify-between gap-2">
-                  <h3 class="text-xs font-extrabold uppercase tracking-wider text-[#141414]">
+                  <h3 class="text-xs font-extrabold uppercase tracking-wider text-[#111111]">
                     Tareas sueltas que generan avances
                   </h3>
                   <span id="loose-tasks-count" class="px-2.5 py-0.5 rounded-full bg-white text-[11px] font-extrabold text-neutral-700 border border-black/10">3</span>
                 </div>
                 <p class="text-[11px] text-neutral-500 mt-1">
-                  Espacio rápido para anotar ideas sueltas, recordatorios o micro-avances del día.
+                  Cada nota muestra al menos 3 líneas completas para leer todo su contenido de inmediato.
                 </p>
 
-                <!-- Formulario para introducir texto rápido -->
-                <form id="form-loose-task" class="mt-3 flex items-center gap-2">
-                  <input
-                    type="text"
+                <!-- Formulario multilínea (3 líneas) para introducir nuevas tareas sueltas -->
+                <form id="form-loose-task" class="mt-3 space-y-2">
+                  <textarea
                     id="input-loose-task"
+                    rows="3"
                     required
-                    placeholder="Escribe un avance o nota rápida..."
-                    class="flex-1 min-w-0 px-3.5 py-2 rounded-xl bg-white border border-black/10 text-xs font-medium text-[#141414] placeholder:text-neutral-400 focus:outline-none focus:border-[#141414]"
-                  />
-                  <button
-                    type="submit"
-                    title="Agregar avance"
-                    class="shrink-0 w-9 h-9 rounded-xl bg-[#141414] hover:bg-neutral-800 text-white text-base font-bold flex items-center justify-center transition-colors"
-                  >
-                    +
-                  </button>
+                    placeholder="Escribe aquí una tarea suelta o avance completo (3 líneas visibles)..."
+                    class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-black/15 text-xs font-medium text-[#111111] placeholder:text-neutral-400 focus:outline-none focus:border-[#111111] loose-task-textarea"
+                  ></textarea>
+                  <div class="flex justify-end">
+                    <button
+                      type="submit"
+                      class="px-4 py-2 rounded-full bg-[#111111] hover:bg-neutral-800 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+                    >
+                      <span>+ Agregar avance</span>
+                    </button>
+                  </div>
                 </form>
 
-                <!-- Lista editable de tareas sueltas -->
-                <div id="loose-tasks-list" class="mt-3 space-y-2 max-h-[175px] overflow-y-auto pr-1"></div>
+                <!-- Lista editable de tareas sueltas con 3 líneas visibles -->
+                <div id="loose-tasks-list" class="mt-3.5 space-y-2.5 max-h-[340px] overflow-y-auto pr-1"></div>
               </div>
             </div>
 
-            <!-- Bloque Terracota (#EE541F): Festivales Navideños -->
-            <div class="sm:col-span-6 bento-card bg-[#EE541F] rounded-[26px] p-6 text-[#141414] flex flex-col justify-between relative overflow-hidden">
+            <!-- Bloque Terracota (#E64815): Festivales Navideños -->
+            <div class="sm:col-span-5 bento-card bg-[#E64815] rounded-[26px] p-6 text-white flex flex-col justify-between relative overflow-hidden">
               <div>
                 <div class="flex items-center justify-between gap-2">
-                  <span class="px-3 py-1 rounded-full bg-[#141414] text-white text-[10px] font-extrabold uppercase tracking-widest">
+                  <span class="px-3 py-1 rounded-full bg-[#111111] text-white text-[10px] font-extrabold uppercase tracking-widest">
                     Prioridad Alta · Olga
                   </span>
-                  <span class="px-2.5 py-1 rounded-full bg-white/35 text-xs font-extrabold">
+                  <span class="px-2.5 py-1 rounded-full bg-white/25 text-xs font-extrabold">
                     16 &amp; 17 Dic
                   </span>
                 </div>
 
                 <div class="mt-4 flex items-center gap-2">
                   <span class="text-3xl font-black leading-none">*</span>
-                  <h3 class="font-editorial text-2xl sm:text-3xl font-semibold leading-tight text-[#141414]">
+                  <h3 class="font-editorial text-2xl sm:text-3xl font-semibold leading-tight text-white">
                     Festivales Navideños
                   </h3>
                 </div>
 
-                <p class="text-xs sm:text-[13px] font-medium text-[#141414]/90 mt-2.5 leading-relaxed">
+                <p class="text-xs sm:text-[13px] font-medium text-white/95 mt-2.5 leading-relaxed">
                   Es muy importante para Olga asistir y tomar <strong>testigo en video</strong> ambos días (16 y 17 de diciembre). Además: seguimiento con <strong>Jess</strong> (certificaciones computación) y exalumno emprendedor.
                 </p>
               </div>
 
-              <div class="mt-5 pt-3 border-t border-black/15 flex items-center justify-between">
+              <div class="mt-5 pt-3 border-t border-white/25 flex items-center justify-between">
                 <span class="text-[11px] font-extrabold uppercase tracking-wider">Agenda &amp; Equipo enterado</span>
-                <button type="button" data-go-tab="tasks" class="px-3.5 py-1.5 rounded-full bg-[#141414] text-white text-[11px] font-bold hover:bg-neutral-800 transition-colors">
+                <button type="button" data-go-tab="tasks" class="px-3.5 py-1.5 rounded-full bg-[#111111] text-white text-[11px] font-bold hover:bg-neutral-800 transition-colors">
                   Abrir agenda →
                 </button>
               </div>
             </div>
           </div>
 
-        </div>
-      </div>
-
-      <!-- Banner Inferior Ámbar (#F5B800): Línea Académica Emprendedores -> Finanzas -->
-      <div class="bento-card bg-[#F5B800] rounded-[28px] p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-        <div class="max-w-2xl">
-          <div class="flex flex-wrap items-center gap-2 mb-2">
-            <span class="px-3 py-1 rounded-full bg-white text-[#141414] text-[11px] font-extrabold uppercase tracking-wider">
-              Diferenciador Académico
-            </span>
-            <span class="px-3 py-1 rounded-full bg-[#EE541F] text-white text-[11px] font-extrabold uppercase tracking-wider">
-              Primaria → Secundaria → Prepa
-            </span>
-          </div>
-          <h3 class="font-editorial text-2xl sm:text-4xl font-semibold text-[#141414] leading-tight">
-            Ruta Emprendedores &amp; Finanzas + Certificaciones de Computación
-          </h3>
-          <p class="text-xs sm:text-sm text-[#141414]/85 mt-2 leading-relaxed">
-            La materia <strong>Emprendedores</strong> inicia en primaria, continúa en secundaria y se convierte en <strong>Finanzas</strong> en preparatoria. Olga dará seguimiento para entrevistar online a un exalumno emprendedor. En <strong>Computación</strong> (desde 3° de preescolar), Jess proporcionará los datos de certificaciones.
-          </p>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-4 shrink-0">
-          <!-- Cluster de iniciales del equipo activo: Jon, Olga, Lucy, Jess -->
-          <div class="flex -space-x-2">
-            <span class="w-10 h-10 rounded-full bg-white border-2 border-[#F5B800] flex items-center justify-center text-xs font-extrabold text-[#141414]" title="Jon · Estrategia & Diseño">JN</span>
-            <span class="w-10 h-10 rounded-full bg-[#737E5D] border-2 border-[#F5B800] flex items-center justify-center text-xs font-extrabold text-white" title="Olga · Validación Skinner">OL</span>
-            <span class="w-10 h-10 rounded-full bg-[#EE541F] border-2 border-[#F5B800] flex items-center justify-center text-xs font-extrabold text-white" title="Lucy · Coordinación">LC</span>
-            <span class="w-10 h-10 rounded-full bg-[#141414] border-2 border-[#F5B800] flex items-center justify-center text-xs font-extrabold text-white" title="Jess · Certificaciones">JS</span>
-          </div>
-          <div class="text-xs leading-tight">
-            <strong class="block font-extrabold text-[#141414]">4 integrantes</strong>
-            <span class="text-[#141414]/75">Equipo sincronizado</span>
-          </div>
         </div>
       </div>
     </main>
@@ -363,27 +351,27 @@
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-black/10">
         <div>
           <span class="text-[11px] font-extrabold uppercase tracking-widest text-neutral-400">Gestión de Publicaciones</span>
-          <h2 class="font-editorial text-3xl sm:text-4xl font-semibold text-[#141414] mt-0.5">
+          <h2 class="font-editorial text-3xl sm:text-4xl font-semibold text-[#111111] mt-0.5">
             Tarjetas de Contenido &amp; Drive
           </h2>
           <p class="text-xs sm:text-sm text-neutral-600 mt-1">
-            Cada tarjeta concentra idea general, copy, descripción de imágenes, repositorio en Drive y fechas de envío.
+            Cada tarjeta concentra nivel académico, idea general, copy, descripción de imágenes, repositorio en Drive y fechas de envío.
           </p>
         </div>
 
-        <button type="button" id="btn-cards-new" class="self-start md:self-auto px-5 py-3 rounded-full bg-[#141414] hover:bg-neutral-800 text-white text-xs font-extrabold tracking-wide transition-colors">
+        <button type="button" id="btn-cards-new" class="self-start md:self-auto px-5 py-3 rounded-full bg-[#111111] hover:bg-neutral-800 text-white text-xs font-extrabold tracking-wide transition-colors">
           + Crear Nueva Tarjeta
         </button>
       </div>
 
       <!-- Filtros por Estatus -->
       <div class="flex flex-wrap items-center gap-2" id="card-filter-bar">
-        <button type="button" data-status-filter="ALL" class="card-filter-pill px-4 py-1.5 rounded-full bg-[#141414] text-white text-xs font-bold">Todas</button>
-        <button type="button" data-status-filter="En proceso" class="card-filter-pill px-4 py-1.5 rounded-full bg-[#F6F6F6] text-neutral-700 hover:bg-neutral-200 text-xs font-semibold">En proceso</button>
-        <button type="button" data-status-filter="Enviado a Olga (En revisión)" class="card-filter-pill px-4 py-1.5 rounded-full bg-[#F6F6F6] text-neutral-700 hover:bg-neutral-200 text-xs font-semibold">Enviado a Olga</button>
-        <button type="button" data-status-filter="Con correcciones de Olga" class="card-filter-pill px-4 py-1.5 rounded-full bg-[#F6F6F6] text-neutral-700 hover:bg-neutral-200 text-xs font-semibold">Con correcciones ⚠️</button>
-        <button type="button" data-status-filter="Aprobado ✅" class="card-filter-pill px-4 py-1.5 rounded-full bg-[#F6F6F6] text-neutral-700 hover:bg-neutral-200 text-xs font-semibold">Aprobado ✅</button>
-        <button type="button" data-status-filter="Publicado" class="card-filter-pill px-4 py-1.5 rounded-full bg-[#F6F6F6] text-neutral-700 hover:bg-neutral-200 text-xs font-semibold">Publicado</button>
+        <button type="button" data-status-filter="ALL" class="card-filter-pill px-4 py-1.5 rounded-full bg-[#111111] text-white text-xs font-bold">Todas</button>
+        <button type="button" data-status-filter="En proceso" class="card-filter-pill px-4 py-1.5 rounded-full bg-[#FAF9F5] text-neutral-700 border border-black/10 hover:bg-neutral-200 text-xs font-semibold">En proceso</button>
+        <button type="button" data-status-filter="Enviado a Olga (En revisión)" class="card-filter-pill px-4 py-1.5 rounded-full bg-[#FAF9F5] text-neutral-700 border border-black/10 hover:bg-neutral-200 text-xs font-semibold">Enviado a Olga</button>
+        <button type="button" data-status-filter="Con correcciones de Olga" class="card-filter-pill px-4 py-1.5 rounded-full bg-[#FAF9F5] text-neutral-700 border border-black/10 hover:bg-neutral-200 text-xs font-semibold">Con correcciones ⚠️</button>
+        <button type="button" data-status-filter="Aprobado ✅" class="card-filter-pill px-4 py-1.5 rounded-full bg-[#FAF9F5] text-neutral-700 border border-black/10 hover:bg-neutral-200 text-xs font-semibold">Aprobado ✅</button>
+        <button type="button" data-status-filter="Publicado" class="card-filter-pill px-4 py-1.5 rounded-full bg-[#FAF9F5] text-neutral-700 border border-black/10 hover:bg-neutral-200 text-xs font-semibold">Publicado</button>
       </div>
 
       <!-- Grid de Tarjetas -->
@@ -397,35 +385,35 @@
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-black/10">
         <div>
           <span class="text-[11px] font-extrabold uppercase tracking-widest text-neutral-400">Bitácora de Acuerdos</span>
-          <h2 class="font-editorial text-3xl sm:text-4xl font-semibold text-[#141414] mt-0.5">
+          <h2 class="font-editorial text-3xl sm:text-4xl font-semibold text-[#111111] mt-0.5">
             Minutas &amp; Lineamientos Estratégicos
           </h2>
         </div>
-        <button type="button" id="btn-toggle-minute-form" class="self-start md:self-auto px-4 py-2.5 rounded-full bg-[#141414] hover:bg-neutral-800 text-white text-xs font-bold transition-colors">
+        <button type="button" id="btn-toggle-minute-form" class="self-start md:self-auto px-4 py-2.5 rounded-full bg-[#111111] hover:bg-neutral-800 text-white text-xs font-bold transition-colors">
           + Registrar Nueva Minuta
         </button>
       </div>
 
       <!-- Formulario colapsable para nuevas minutas -->
-      <form id="form-new-minute" class="hidden bg-[#F6F6F6] rounded-[26px] p-6 space-y-4 border border-black/10">
+      <form id="form-new-minute" class="hidden bg-[#FAF9F5] rounded-[26px] p-6 space-y-4 border border-black/10">
         <h3 class="font-editorial text-xl font-semibold">Nueva Minuta de Reunión</h3>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label class="block text-xs font-bold uppercase tracking-wider text-neutral-600 mb-1">Título de la sesión</label>
-            <input type="text" id="minute-title" required placeholder="Ej. Llamada seguimiento viernes 4 dic" class="w-full px-4 py-2.5 rounded-xl bg-white border border-black/10 text-sm focus:outline-none focus:border-[#141414]" />
+            <input type="text" id="minute-title" required placeholder="Ej. Llamada seguimiento viernes 4 dic" class="w-full px-4 py-2.5 rounded-xl bg-white border border-black/10 text-sm focus:outline-none focus:border-[#111111]" />
           </div>
           <div>
             <label class="block text-xs font-bold uppercase tracking-wider text-neutral-600 mb-1">Fecha y hora</label>
-            <input type="text" id="minute-date" required placeholder="Ej. Viernes 4 dic · 1:00 pm" class="w-full px-4 py-2.5 rounded-xl bg-white border border-black/10 text-sm focus:outline-none focus:border-[#141414]" />
+            <input type="text" id="minute-date" required placeholder="Ej. Viernes 4 dic · 1:00 pm" class="w-full px-4 py-2.5 rounded-xl bg-white border border-black/10 text-sm focus:outline-none focus:border-[#111111]" />
           </div>
         </div>
         <div>
           <label class="block text-xs font-bold uppercase tracking-wider text-neutral-600 mb-1">Acuerdos y puntos clave (uno por línea)</label>
-          <textarea id="minute-notes" rows="4" required placeholder="Escribe cada acuerdo en una línea nueva..." class="w-full px-4 py-2.5 rounded-xl bg-white border border-black/10 text-sm focus:outline-none focus:border-[#141414]"></textarea>
+          <textarea id="minute-notes" rows="4" required placeholder="Escribe cada acuerdo en una línea nueva..." class="w-full px-4 py-2.5 rounded-xl bg-white border border-black/10 text-sm focus:outline-none focus:border-[#111111]"></textarea>
         </div>
         <div class="flex justify-end gap-2">
           <button type="button" id="btn-cancel-minute" class="px-4 py-2 rounded-full bg-white text-xs font-bold text-neutral-600">Cancelar</button>
-          <button type="submit" class="px-5 py-2 rounded-full bg-[#141414] text-white text-xs font-bold">Guardar Minuta</button>
+          <button type="submit" class="px-5 py-2 rounded-full bg-[#111111] text-white text-xs font-bold">Guardar Minuta</button>
         </div>
       </form>
 
@@ -440,7 +428,7 @@
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
         <!-- Columna Izquierda: Agenda y entregables + Equipo enterado -->
-        <div class="lg:col-span-5 bg-[#F5B800] rounded-[28px] p-6 sm:p-8 text-[#141414] flex flex-col justify-between">
+        <div class="lg:col-span-5 bg-[#F7B500] rounded-[28px] p-6 sm:p-8 text-[#111111] flex flex-col justify-between">
           <div>
             <span class="px-3 py-1 rounded-full bg-white text-[10px] font-extrabold uppercase tracking-widest">
               Fechas Críticas · Diciembre
@@ -450,7 +438,7 @@
             </h2>
 
             <div class="mt-5 space-y-3.5">
-              <div class="bg-white/30 rounded-2xl p-4">
+              <div class="bg-white/35 rounded-2xl p-4">
                 <div class="text-xs font-extrabold uppercase tracking-wider">Viernes 4 de Diciembre</div>
                 <div class="text-sm font-bold mt-0.5">Feedback y ajustes</div>
                 <p class="text-xs mt-1 text-black/85">
@@ -458,7 +446,7 @@
                 </p>
               </div>
 
-              <div class="bg-white/30 rounded-2xl p-4">
+              <div class="bg-white/35 rounded-2xl p-4">
                 <div class="text-xs font-extrabold uppercase tracking-wider">16 y 17 de Diciembre</div>
                 <div class="text-sm font-bold mt-0.5">Festivales Navideños</div>
                 <p class="text-xs mt-1 text-black/85">
@@ -467,10 +455,10 @@
               </div>
 
               <!-- Sub-sección: Equipo enterado -->
-              <div class="bg-white/45 rounded-2xl p-4 border border-black/10">
+              <div class="bg-white/50 rounded-2xl p-4 border border-black/10">
                 <div class="flex items-center justify-between mb-2">
-                  <span class="text-xs font-extrabold uppercase tracking-wider text-[#141414]">Equipo enterado</span>
-                  <span id="team-informed-counter" class="px-2.5 py-0.5 rounded-full bg-[#141414] text-white text-[10px] font-extrabold">2/4</span>
+                  <span class="text-xs font-extrabold uppercase tracking-wider text-[#111111]">Equipo enterado</span>
+                  <span id="team-informed-counter" class="px-2.5 py-0.5 rounded-full bg-[#111111] text-white text-[10px] font-extrabold">2/4</span>
                 </div>
                 <p class="text-[11px] text-black/80 mb-3">
                   Confirma quién del equipo ya está enterado y alineado sobre fechas clave:
@@ -486,26 +474,26 @@
         </div>
 
         <!-- Columna Derecha: Checklist de Seguimiento (Jon, Olga, Lucy, Jess) -->
-        <div class="lg:col-span-7 bg-[#F6F6F6] rounded-[28px] p-6 sm:p-8 border border-black/[0.04]">
+        <div class="lg:col-span-7 bg-[#FAF9F5] rounded-[28px] p-6 sm:p-8 border border-black/[0.06]">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-black/10">
             <div>
-              <h3 class="font-editorial text-2xl sm:text-3xl font-semibold text-[#141414]">Checklist de Seguimiento</h3>
+              <h3 class="font-editorial text-2xl sm:text-3xl font-semibold text-[#111111]">Checklist de Seguimiento</h3>
               <p class="text-xs text-neutral-600 mt-0.5">Acciones asignadas a Jon, Olga, Lucy y Jess.</p>
             </div>
 
             <!-- Filtros por Responsable -->
             <div class="flex flex-wrap items-center gap-1.5" id="task-owner-filters">
-              <button type="button" data-owner-filter="ALL" class="task-owner-pill px-3 py-1 rounded-full bg-[#141414] text-white text-[11px] font-bold">Todos</button>
-              <button type="button" data-owner-filter="Jon" class="task-owner-pill px-3 py-1 rounded-full bg-white text-[#141414] text-[11px] font-semibold">Jon</button>
-              <button type="button" data-owner-filter="Olga" class="task-owner-pill px-3 py-1 rounded-full bg-white text-[#141414] text-[11px] font-semibold">Olga</button>
-              <button type="button" data-owner-filter="Lucy" class="task-owner-pill px-3 py-1 rounded-full bg-white text-[#141414] text-[11px] font-semibold">Lucy</button>
-              <button type="button" data-owner-filter="Jess" class="task-owner-pill px-3 py-1 rounded-full bg-white text-[#141414] text-[11px] font-semibold">Jess</button>
+              <button type="button" data-owner-filter="ALL" class="task-owner-pill px-3 py-1 rounded-full bg-[#111111] text-white text-[11px] font-bold">Todos</button>
+              <button type="button" data-owner-filter="Jon" class="task-owner-pill px-3 py-1 rounded-full bg-white text-[#111111] border border-black/10 text-[11px] font-semibold">Jon</button>
+              <button type="button" data-owner-filter="Olga" class="task-owner-pill px-3 py-1 rounded-full bg-white text-[#111111] border border-black/10 text-[11px] font-semibold">Olga</button>
+              <button type="button" data-owner-filter="Lucy" class="task-owner-pill px-3 py-1 rounded-full bg-white text-[#111111] border border-black/10 text-[11px] font-semibold">Lucy</button>
+              <button type="button" data-owner-filter="Jess" class="task-owner-pill px-3 py-1 rounded-full bg-white text-[#111111] border border-black/10 text-[11px] font-semibold">Jess</button>
             </div>
           </div>
 
           <!-- Formulario para Agregar Pendiente -->
           <form id="form-new-task" class="mt-5 flex flex-col sm:flex-row gap-2.5">
-            <input type="text" id="new-task-text" required placeholder="Nueva tarea o seguimiento..." class="flex-1 px-4 py-2.5 rounded-full bg-white border border-black/10 text-xs font-medium focus:outline-none focus:border-[#141414]" />
+            <input type="text" id="new-task-text" required placeholder="Nueva tarea o seguimiento..." class="flex-1 px-4 py-2.5 rounded-full bg-white border border-black/10 text-xs font-medium focus:outline-none focus:border-[#111111]" />
             <select id="new-task-owner" class="px-4 py-2.5 rounded-full bg-white border border-black/10 text-xs font-bold">
               <option value="Jon">Resp: Jon</option>
               <option value="Olga">Resp: Olga</option>
@@ -513,7 +501,7 @@
               <option value="Jess">Resp: Jess</option>
             </select>
             <input type="text" id="new-task-due" placeholder="Fecha (ej. Vie 4 dic)" class="sm:w-36 px-4 py-2.5 rounded-full bg-white border border-black/10 text-xs font-medium" />
-            <button type="submit" class="px-5 py-2.5 rounded-full bg-[#141414] hover:bg-neutral-800 text-white text-xs font-bold whitespace-nowrap transition-colors">
+            <button type="submit" class="px-5 py-2.5 rounded-full bg-[#111111] hover:bg-neutral-800 text-white text-xs font-bold whitespace-nowrap transition-colors">
               + Agregar
             </button>
           </form>
@@ -535,22 +523,23 @@
       <div class="flex items-center justify-between pb-4 border-b border-black/10">
         <div>
           <span class="text-[10px] font-extrabold uppercase tracking-widest text-neutral-400">Ficha de Producción</span>
-          <h3 id="modal-title" class="font-editorial text-2xl sm:text-3xl font-semibold text-[#141414]">Nueva Tarjeta de Tema</h3>
+          <h3 id="modal-title" class="font-editorial text-2xl sm:text-3xl font-semibold text-[#111111]">Nueva Tarjeta de Tema</h3>
         </div>
-        <button type="button" id="btn-close-modal" class="w-9 h-9 rounded-full bg-[#F6F6F6] hover:bg-neutral-200 flex items-center justify-center text-sm font-bold">✕</button>
+        <button type="button" id="btn-close-modal" class="w-9 h-9 rounded-full bg-[#FAF9F5] hover:bg-neutral-200 flex items-center justify-center text-sm font-bold">✕</button>
       </div>
 
       <form id="card-form" class="mt-5 space-y-4">
         <input type="hidden" id="field-id" />
 
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div class="sm:col-span-2">
             <label class="block text-xs font-bold uppercase tracking-wider text-neutral-700 mb-1">Título del tema / post *</label>
-            <input type="text" id="field-title" required placeholder="Ej. León Inglés · Ajuste escala" class="w-full px-4 py-2.5 rounded-xl bg-[#F6F6F6] border border-transparent focus:bg-white focus:border-[#141414] text-sm font-medium focus:outline-none" />
+            <input type="text" id="field-title" required placeholder="Ej. León Inglés · Ajuste escala" class="w-full px-4 py-2.5 rounded-xl bg-[#FAF9F5] border border-black/10 focus:bg-white focus:border-[#111111] text-sm font-medium focus:outline-none" />
           </div>
+
           <div>
             <label class="block text-xs font-bold uppercase tracking-wider text-neutral-700 mb-1">Nivel / Pilar</label>
-            <select id="field-category" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F6F6F6] border border-transparent focus:bg-white focus:border-[#141414] text-sm font-semibold focus:outline-none">
+            <select id="field-category" class="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF9F5] border border-black/10 focus:bg-white focus:border-[#111111] text-sm font-semibold focus:outline-none">
               <option value="Todos los niveles">Todos los niveles</option>
               <option value="Preescolar (desde 1 año)">Preescolar (desde 1 año)</option>
               <option value="Primaria">Primaria</option>
@@ -562,31 +551,42 @@
               <option value="Festivales / Eventos">Festivales / Eventos</option>
             </select>
           </div>
+
+          <!-- Selector de Nivel Académico justo debajo de Nivel / Pilar -->
+          <div>
+            <label for="field-academic-level" class="block text-xs font-bold uppercase tracking-wider text-neutral-700 mb-1">Nivel Académico *</label>
+            <select id="field-academic-level" required class="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF9F5] border border-black/10 focus:bg-white focus:border-[#111111] text-sm font-semibold focus:outline-none">
+              <option value="Maternal-Preprimaria">Maternal-Preprimaria</option>
+              <option value="Primaria">Primaria</option>
+              <option value="Secundaria">Secundaria</option>
+              <option value="Preparatoria">Preparatoria</option>
+            </select>
+          </div>
         </div>
 
         <div>
           <label class="block text-xs font-bold uppercase tracking-wider text-neutral-700 mb-1">Idea general *</label>
-          <textarea id="field-idea" rows="2" required placeholder="Objetivo estratégico de la publicación..." class="w-full px-4 py-2.5 rounded-xl bg-[#F6F6F6] border border-transparent focus:bg-white focus:border-[#141414] text-sm focus:outline-none"></textarea>
+          <textarea id="field-idea" rows="2" required placeholder="Objetivo estratégico de la publicación..." class="w-full px-4 py-2.5 rounded-xl bg-[#FAF9F5] border border-black/10 focus:bg-white focus:border-[#111111] text-sm focus:outline-none"></textarea>
         </div>
 
         <div>
           <label class="block text-xs font-bold uppercase tracking-wider text-neutral-700 mb-1">Copy</label>
-          <textarea id="field-copy" rows="3" placeholder="Texto propuesto para acompañar la publicación..." class="w-full px-4 py-2.5 rounded-xl bg-[#F6F6F6] border border-transparent focus:bg-white focus:border-[#141414] text-sm focus:outline-none"></textarea>
+          <textarea id="field-copy" rows="3" placeholder="Texto propuesto para acompañar la publicación..." class="w-full px-4 py-2.5 rounded-xl bg-[#FAF9F5] border border-black/10 focus:bg-white focus:border-[#111111] text-sm focus:outline-none"></textarea>
         </div>
 
         <div>
           <label class="block text-xs font-bold uppercase tracking-wider text-neutral-700 mb-1">Descripción de imágenes / arte requerido</label>
-          <textarea id="field-images" rows="2" placeholder="Fotografía, ilustración con Leoncio, IA moderada, video..." class="w-full px-4 py-2.5 rounded-xl bg-[#F6F6F6] border border-transparent focus:bg-white focus:border-[#141414] text-sm focus:outline-none"></textarea>
+          <textarea id="field-images" rows="2" placeholder="Fotografía, ilustración con Leoncio, IA moderada, video..." class="w-full px-4 py-2.5 rounded-xl bg-[#FAF9F5] border border-black/10 focus:bg-white focus:border-[#111111] text-sm focus:outline-none"></textarea>
         </div>
 
         <div>
           <label class="block text-xs font-bold uppercase tracking-wider text-neutral-700 mb-1">Repositorio en Drive del material terminado (URL)</label>
-          <input type="url" id="field-drive" placeholder="https://drive.google.com/drive/folders/..." class="w-full px-4 py-2.5 rounded-xl bg-[#F6F6F6] border border-transparent focus:bg-white focus:border-[#141414] text-sm focus:outline-none" />
+          <input type="url" id="field-drive" placeholder="https://drive.google.com/drive/folders/..." class="w-full px-4 py-2.5 rounded-xl bg-[#FAF9F5] border border-black/10 focus:bg-white focus:border-[#111111] text-sm focus:outline-none" />
         </div>
 
         <!-- Estatus y Calendarios Pop-up de envío -->
-        <div class="bg-[#F5B800]/20 border border-[#F5B800] rounded-2xl p-4 space-y-3">
-          <div class="text-xs font-extrabold uppercase tracking-wider text-[#141414] flex items-center gap-1.5">
+        <div class="bg-[#F7B500]/20 border border-[#F7B500] rounded-2xl p-4 space-y-3">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-[#111111] flex items-center gap-1.5">
             <span>●</span>
             <span>Estatus y Fechas de Envío</span>
           </div>
@@ -603,12 +603,12 @@
               </select>
             </div>
             <div>
-              <label for="field-sent-date" class="block text-[11px] font-bold uppercase text-neutral-700 mb-1">Fecha envío a Olga</label>
-              <input type="date" id="field-sent-date" class="w-full px-3 py-2 rounded-xl bg-white border border-black/15 text-xs font-semibold text-[#141414] cursor-pointer focus:outline-none focus:border-[#141414]" />
+              <label for="field-sent-date" class="block text-[11px] font-bold uppercase text-neutral-700 mb-1">Fecha de envío a Olga</label>
+              <input type="date" id="field-sent-date" class="w-full px-3 py-2 rounded-xl bg-white border border-black/15 text-xs font-semibold text-[#111111] cursor-pointer focus:outline-none focus:border-[#111111]" />
             </div>
             <div>
               <label for="field-second-sent-date" class="block text-[11px] font-bold uppercase text-neutral-700 mb-1">2da fecha envío (rev. final)</label>
-              <input type="date" id="field-second-sent-date" class="w-full px-3 py-2 rounded-xl bg-white border border-black/15 text-xs font-semibold text-[#141414] cursor-pointer focus:outline-none focus:border-[#141414]" />
+              <input type="date" id="field-second-sent-date" class="w-full px-3 py-2 rounded-xl bg-white border border-black/15 text-xs font-semibold text-[#111111] cursor-pointer focus:outline-none focus:border-[#111111]" />
             </div>
           </div>
 
@@ -625,15 +625,77 @@
         </div>
 
         <div class="pt-3 flex items-center justify-end gap-3">
-          <button type="button" id="btn-cancel-modal" class="px-5 py-2.5 rounded-full bg-[#F6F6F6] hover:bg-neutral-200 text-xs font-bold text-neutral-700">Cancelar</button>
-          <button type="submit" class="px-6 py-2.5 rounded-full bg-[#141414] hover:bg-neutral-800 text-white text-xs font-extrabold">Guardar Tarjeta</button>
+          <button type="button" id="btn-cancel-modal" class="px-5 py-2.5 rounded-full bg-[#FAF9F5] hover:bg-neutral-200 border border-black/10 text-xs font-bold text-neutral-700">Cancelar</button>
+          <button type="submit" class="px-6 py-2.5 rounded-full bg-[#111111] hover:bg-neutral-800 text-white text-xs font-extrabold">Guardar Tarjeta</button>
         </div>
       </form>
     </div>
   </div>
 
+  <!-- ========================================================= -->
+  <!-- MODAL DE DOBLE CONFIRMACIÓN (BORRADO / RESTAURACIÓN)      -->
+  <!-- ========================================================= -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-[60] bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-[28px] max-w-md w-full p-6 sm:p-7 shadow-2xl border border-black/10">
+      <div class="flex items-center justify-between">
+        <span id="confirm-step-badge" class="px-3 py-1 rounded-full bg-[#F7B500] text-[#111111] text-[10px] font-extrabold uppercase tracking-widest">
+          Paso 1 de 2 · Verificación
+        </span>
+        <button type="button" id="btn-confirm-close" class="w-8 h-8 rounded-full bg-[#FAF9F5] hover:bg-neutral-200 flex items-center justify-center text-xs font-bold">✕</button>
+      </div>
+
+      <h3 id="confirm-title" class="font-editorial text-2xl font-semibold text-[#111111] mt-4 leading-snug">
+        ¿Eliminar esta tarjeta de contenido?
+      </h3>
+      <p id="confirm-message" class="text-xs sm:text-sm text-neutral-600 mt-2 leading-relaxed">
+        Estás a punto de eliminar este elemento del escritorio.
+      </p>
+
+      <div class="mt-6 flex items-center justify-end gap-2.5">
+        <button type="button" id="btn-confirm-cancel" class="px-4 py-2.5 rounded-full bg-[#FAF9F5] hover:bg-neutral-200 border border-black/10 text-xs font-bold text-neutral-700">
+          Cancelar
+        </button>
+        <button type="button" id="btn-confirm-proceed" class="px-5 py-2.5 rounded-full bg-[#111111] hover:bg-neutral-800 text-white text-xs font-extrabold transition-colors">
+          Continuar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL DE HISTORIAL / VERSIONES DIARIAS (MEDIANOCHE)       -->
+  <!-- ========================================================= -->
+  <div id="history-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-[32px] max-w-2xl w-full p-6 sm:p-8 shadow-2xl border border-black/10 my-8">
+      <div class="flex items-start justify-between gap-4 pb-4 border-b border-black/10">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-widest text-neutral-400">Respaldos Automáticos a Medianoche (00:00)</span>
+          <h3 class="font-editorial text-2xl sm:text-3xl font-semibold text-[#111111] mt-0.5">
+            Historial de Versiones Diarias
+          </h3>
+          <p class="text-xs text-neutral-600 mt-1">
+            Cada día a medianoche se guarda automáticamente una instantánea completa. Si alguien borra contenido por error, restaura aquí cualquier fecha anterior.
+          </p>
+        </div>
+        <button type="button" id="btn-close-history" class="w-9 h-9 rounded-full bg-[#FAF9F5] hover:bg-neutral-200 flex items-center justify-center text-sm font-bold shrink-0">✕</button>
+      </div>
+
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-3 bg-[#FAF9F5] p-4 rounded-2xl border border-black/10">
+        <div class="text-xs">
+          <div class="font-extrabold text-[#111111]">Corte actual y respaldo bajo demanda</div>
+          <div class="text-neutral-500 font-mono-code text-[11px] mt-0.5" id="history-next-midnight-label">Próximo corte automático: 00:00 hrs</div>
+        </div>
+        <button type="button" id="btn-create-manual-snapshot" class="px-4 py-2 rounded-full bg-[#111111] hover:bg-neutral-800 text-white text-xs font-bold transition-colors">
+          + Crear punto de restauración ahora
+        </button>
+      </div>
+
+      <div id="history-versions-list" class="mt-5 space-y-3 max-h-[380px] overflow-y-auto pr-1"></div>
+    </div>
+  </div>
+
   <!-- Notificación Toast Flotante -->
-  <div id="toast" class="fixed bottom-5 right-5 z-50 bg-[#141414] text-white px-5 py-3 rounded-full text-xs font-bold shadow-xl translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+  <div id="toast" class="fixed bottom-5 right-5 z-[70] bg-[#111111] text-white px-5 py-3 rounded-full text-xs font-bold shadow-xl translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
     Guardado
   </div>
 
@@ -641,13 +703,45 @@
     (function () {
       'use strict';
 
-      var STORAGE_KEY = 'skinner_workspace_v3';
+      // =========================================================================
+      // 1. CONFIGURACIÓN DE FIREBASE REALTIME DATABASE
+      // Reemplaza los valores "TU_..." con los datos de tu proyecto en Firebase Console
+      // =========================================================================
+      var FIREBASE_CONFIG = {
+        apiKey: 'TU_API_KEY',
+        authDomain: 'TU_AUTH_DOMAIN',
+        databaseURL: 'TU_DATABASE_URL',
+        projectId: 'TU_PROJECT_ID',
+        storageBucket: 'TU_STORAGE_BUCKET',
+        messagingSenderId: 'TU_MESSAGING_SENDER_ID',
+        appId: 'TU_APP_ID'
+      };
+
+      var STORAGE_KEY = 'skinner_workspace_v4';
+      var VERSIONS_STORAGE_KEY = 'skinner_daily_versions_v4';
+
+      var dbRefCurrent = null;
+      var dbRefVersions = null;
+      var isFirebaseConnected = false;
+      var isApplyingRemoteUpdate = false;
 
       var DEFAULT_STATE = {
         looseTasks: [
-          { id: 'lt-1', text: 'Pedir a Jess los datos de certificaciones de computación (desde 3° preescolar)', done: false },
-          { id: 'lt-2', text: 'Olga dará seguimiento personal para contactar exalumno emprendedor', done: false },
-          { id: 'lt-3', text: 'Confirmar asistencia y testigo en video para festivales del 16 y 17 de diciembre', done: false }
+          {
+            id: 'lt-1',
+            text: 'Pedir a Jess los datos y nombres exactos de las certificaciones de computación que se imparten desde tercero de preescolar para preparar la ficha creativa.',
+            done: false
+          },
+          {
+            id: 'lt-2',
+            text: 'Olga dará seguimiento personal para contactar a un exalumno con emprendimiento activo y coordinar la grabación de una entrevista online.',
+            done: false
+          },
+          {
+            id: 'lt-3',
+            text: 'Confirmar asistencia presencial y toma de testigo en video para los festivales navideños de los días 16 y 17 de diciembre.',
+            done: false
+          }
         ],
         teamInformed: [
           { id: 'ti-1', name: 'Jon', role: 'Estrategia & Diseño', informed: true, note: 'Enterado · Ajustando tamaño de Leoncio' },
@@ -660,6 +754,7 @@
             id: 'card-1',
             title: 'León "It\'s time"',
             category: 'Idiomas (Leoncio)',
+            academicLevel: 'Maternal-Preprimaria',
             idea: 'Pieza principal con Leoncio invitando a iniciar una nueva etapa educativa e inscripciones en Colegio Skinner.',
             copy: '¡It’s time! 🦁✨ Es momento de dar el siguiente paso en su formación. En Colegio Skinner impulsamos su talento desde sus primeros años con atención personalizada e idiomas. ¡Inscripciones abiertas!',
             images: 'Arte gráfico con Leoncio protagonista en tamaño aprobado, identidad institucional Colegio Skinner.',
@@ -674,6 +769,7 @@
             id: 'card-2',
             title: 'León "Inglés"',
             category: 'Idiomas (Leoncio)',
+            academicLevel: 'Primaria',
             idea: 'Destacar el programa de inglés del instituto apoyado por la mascota institucional Leoncio.',
             copy: 'Aprender inglés de forma natural abre puertas para toda la vida. 🇬🇧🦁 Con nuestro modelo bilingüe y acompañamiento cercano, cada alumno desarrolla seguridad al comunicarse. ¡Conoce Colegio Skinner!',
             images: 'Arte con Leoncio (AJUSTE: reducir la escala/tamaño de Leoncio para equilibrar la composición).',
@@ -688,6 +784,7 @@
             id: 'card-3',
             title: 'Materia Finanzas',
             category: 'Emprendedores / Finanzas',
+            academicLevel: 'Preparatoria',
             idea: 'Mostrar la ruta formativa única: la materia Emprendedores inicia en primaria, continúa en secundaria y evoluciona a Finanzas en preparatoria.',
             copy: 'Formamos mentes preparadas para el mundo real. 💡📊 En Colegio Skinner la materia Emprendedores comienza en primaria, crece en secundaria y se consolida como Finanzas en preparatoria.',
             images: 'Fotografía o visual editorial de jóvenes analizando proyectos financieros y de emprendimiento.',
@@ -702,6 +799,7 @@
             id: 'card-4',
             title: 'Entrevistando alumnas',
             category: 'Todos los niveles',
+            academicLevel: 'Secundaria',
             idea: 'Cápsula testimonial auténtica con alumnas compartiendo su experiencia diaria, ambiente escolar y aprendizaje en Skinner.',
             copy: 'Nuestras alumnas son nuestra mejor carta de presentación. 🎓💬 Escucha lo que más disfrutan de estudiar y crecer en Colegio Skinner.',
             images: 'Video / reel vertical con entrevista real a alumnas del colegio, edición dinámica y subtítulos.',
@@ -716,6 +814,7 @@
             id: 'card-5',
             title: 'Preescolar desde 1 año · Atención personalizada',
             category: 'Preescolar (desde 1 año)',
+            academicLevel: 'Maternal-Preprimaria',
             idea: 'Dar mayor foco estratégico a Preescolar (bajando un poco el volumen de Prepa). Comunicar ingreso desde 1 año de edad, atención personalizada e idiomas.',
             copy: 'Desde 1 año de edad, acompañamos sus primeros descubrimientos con calidez, atención personalizada e inmersión temprana en idiomas. 🧸🌱 Un entorno seguro donde cada niño avanza a su propio ritmo.',
             images: 'Niños pequeños de preescolar en ambiente cálido y estimulante (autorizado uso de niños generados con IA "sin abusar").',
@@ -730,6 +829,7 @@
             id: 'card-6',
             title: 'Computación con Certificaciones desde 3° Preescolar',
             category: 'Computación',
+            academicLevel: 'Maternal-Preprimaria',
             idea: 'Comunicar que desde 3° de preescolar llevan computación y que el colegio cuenta con certificaciones oficiales (pendiente recibir datos exactos de Jess).',
             copy: 'Tecnología con propósito desde 3° de preescolar. 💻🏅 Nuestros alumnos desarrollan habilidades digitales reales respaldadas por certificaciones oficiales en computación.',
             images: 'Niños en laboratorio de cómputo o ilustración limpia con insignias de certificación tecnológica.',
@@ -744,6 +844,7 @@
             id: 'card-7',
             title: 'Idiomas con Leoncio: Pruebas en Francés',
             category: 'Idiomas (Leoncio)',
+            academicLevel: 'Primaria',
             idea: 'Continuar la serie de idiomas con Leoncio. Con inglés ya validado, desarrollar propuestas visuales y de copy introduciendo francés.',
             copy: 'Bonjour, Skinner! 🇫🇷🦁 Además del inglés, en Colegio Skinner ampliamos sus horizontes culturales con el aprendizaje de francés acompañado por Leoncio.',
             images: 'Arte con Leoncio con guiño visual al idioma francés (boina / elementos editoriales sutiles).',
@@ -758,6 +859,7 @@
             id: 'card-8',
             title: 'Entrevista online con Exalumno Emprendedor',
             category: 'Emprendedores / Finanzas',
+            academicLevel: 'Preparatoria',
             idea: 'Realizar una entrevista remota con un exalumno que hoy tiene un emprendimiento real, conectando con la formación de Emprendedores y Finanzas.',
             copy: 'De las aulas de Skinner al mundo empresarial. 🚀🎙️ Platicamos con un exalumno emprendedor sobre cómo la formación temprana en negocios y finanzas impulsó su proyecto.',
             images: 'Formato entrevista online (pantalla dividida / Zoom grabado) + portada editorial con datos del emprendimiento.',
@@ -852,43 +954,294 @@
         ]
       };
 
-      var appState = loadState();
+      var appState = loadLocalState();
+      var dailyVersions = loadLocalVersions();
       var currentCardFilter = 'ALL';
       var currentTaskOwnerFilter = 'ALL';
+      var lastCheckedDateKey = getTodayDateKey();
 
-      function cloneDefault() {
-        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      // Estado del modal de doble confirmación
+      var confirmWorkflow = {
+        step: 1,
+        step1Title: '',
+        step1Msg: '',
+        step2Title: '',
+        step2Msg: '',
+        proceedLabel1: 'Sí, continuar',
+        proceedLabel2: 'Confirmar definitivamente',
+        onConfirm: null
+      };
+
+      function cloneObj(obj) {
+        return JSON.parse(JSON.stringify(obj));
       }
 
-      function loadState() {
+      function normalizeState(rawState) {
+        var base = cloneObj(DEFAULT_STATE);
+        if (!rawState || typeof rawState !== 'object') return base;
+        var out = Object.assign({}, base, rawState);
+        if (!Array.isArray(out.looseTasks)) out.looseTasks = base.looseTasks;
+        if (!Array.isArray(out.teamInformed)) out.teamInformed = base.teamInformed;
+        if (!Array.isArray(out.cards)) out.cards = base.cards;
+        out.cards = out.cards.map(function (c) {
+          if (!c.academicLevel) c.academicLevel = 'Maternal-Preprimaria';
+          return c;
+        });
+        if (!Array.isArray(out.minutes)) out.minutes = base.minutes;
+        if (!Array.isArray(out.tasks)) out.tasks = base.tasks;
+        return out;
+      }
+
+      function loadLocalState() {
         try {
           var raw = window.localStorage.getItem(STORAGE_KEY);
           if (!raw) {
-            var initial = cloneDefault();
-            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
-            return initial;
+            var init = cloneObj(DEFAULT_STATE);
+            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(init));
+            return init;
           }
-          var parsed = JSON.parse(raw);
-          if (!Array.isArray(parsed.looseTasks)) parsed.looseTasks = cloneDefault().looseTasks;
-          if (!Array.isArray(parsed.teamInformed)) parsed.teamInformed = cloneDefault().teamInformed;
-          if (!Array.isArray(parsed.cards)) parsed.cards = cloneDefault().cards;
-          if (!Array.isArray(parsed.minutes)) parsed.minutes = cloneDefault().minutes;
-          if (!Array.isArray(parsed.tasks)) parsed.tasks = cloneDefault().tasks;
-          return parsed;
+          return normalizeState(JSON.parse(raw));
         } catch (err) {
-          return cloneDefault();
+          return cloneObj(DEFAULT_STATE);
+        }
+      }
+
+      function saveLocalState() {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        } catch (err) {
+          // Ignorar restricciones de sandbox
+        }
+      }
+
+      function loadLocalVersions() {
+        try {
+          var raw = window.localStorage.getItem(VERSIONS_STORAGE_KEY);
+          if (!raw) return {};
+          var parsed = JSON.parse(raw);
+          return parsed && typeof parsed === 'object' ? parsed : {};
+        } catch (err) {
+          return {};
+        }
+      }
+
+      function saveLocalVersions() {
+        try {
+          window.localStorage.setItem(VERSIONS_STORAGE_KEY, JSON.stringify(dailyVersions));
+        } catch (err) {
+          // Ignorar restricciones de sandbox
         }
       }
 
       function saveState() {
-        try {
-          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-        } catch (err) {
-          // Ignorar si el sandbox bloquea localStorage
+        saveLocalState();
+        if (isFirebaseConnected && dbRefCurrent && !isApplyingRemoteUpdate) {
+          dbRefCurrent.set(cloneObj(appState)).catch(function () {
+            showToast('Guardado localmente (error temporal de red)');
+          });
         }
         refreshAllUI();
       }
 
+      // =========================================================================
+      // 2. INICIALIZACIÓN FIREBASE REALTIME DATABASE Y VERSIONADO DIARIO (00:00)
+      // =========================================================================
+      function updateSyncBadge(connected, labelText) {
+        var dot = document.getElementById('sync-status-dot');
+        var text = document.getElementById('sync-status-text');
+        if (!dot || !text) return;
+        if (connected) {
+          dot.className = 'w-2 h-2 rounded-full bg-[#7E8D68]';
+          text.textContent = labelText || 'Sincronizado con Firebase';
+        } else {
+          dot.className = 'w-2 h-2 rounded-full bg-[#F7B500]';
+          text.textContent = labelText || 'Modo Local (pendiente vincular Firebase)';
+        }
+      }
+
+      function initFirebaseSync() {
+        var hasValidUrl =
+          FIREBASE_CONFIG &&
+          FIREBASE_CONFIG.databaseURL &&
+          FIREBASE_CONFIG.databaseURL.indexOf('TU_DATABASE_URL') === -1 &&
+          FIREBASE_CONFIG.databaseURL.indexOf('https://') === 0;
+
+        if (!hasValidUrl || typeof window.firebase === 'undefined') {
+          updateSyncBadge(false, 'Modo Local (pendiente vincular Firebase)');
+          ensureDailySnapshot(getTodayDateKey(), 'Respaldo automático diario');
+          return;
+        }
+
+        try {
+          if (!window.firebase.apps.length) {
+            window.firebase.initializeApp(FIREBASE_CONFIG);
+          }
+          var db = window.firebase.database();
+          dbRefCurrent = db.ref('skinner_escritorio/estado_actual');
+          dbRefVersions = db.ref('skinner_escritorio/versiones_diarias');
+
+          db.ref('.info/connected').on('value', function (snap) {
+            if (snap.val() === true) {
+              isFirebaseConnected = true;
+              updateSyncBadge(true, 'Firebase conectado · Tiempo real');
+            } else {
+              isFirebaseConnected = false;
+              updateSyncBadge(false, 'Reconectando con Firebase...');
+            }
+          });
+
+          // Escuchar estado actual en tiempo real
+          dbRefCurrent.on('value', function (snapshot) {
+            var val = snapshot.val();
+            if (val) {
+              isApplyingRemoteUpdate = true;
+              appState = normalizeState(val);
+              saveLocalState();
+              refreshAllUI();
+              isApplyingRemoteUpdate = false;
+            } else {
+              // Subir estado inicial si la base de datos está vacía
+              dbRefCurrent.set(cloneObj(appState));
+            }
+            ensureDailySnapshot(getTodayDateKey(), 'Corte automático diario');
+          });
+
+          // Escuchar versiones diarias guardadas en Firebase
+          dbRefVersions.on('value', function (snapshot) {
+            var val = snapshot.val();
+            if (val && typeof val === 'object') {
+              dailyVersions = val;
+              saveLocalVersions();
+              updateVersionsBadge();
+              renderHistoryModal();
+            }
+          });
+        } catch (err) {
+          isFirebaseConnected = false;
+          updateSyncBadge(false, 'Modo Local (revisar config Firebase)');
+          ensureDailySnapshot(getTodayDateKey(), 'Respaldo automático diario');
+        }
+      }
+
+      function getTodayDateKey() {
+        var now = new Date();
+        var y = now.getFullYear();
+        var m = String(now.getMonth() + 1).padStart(2, '0');
+        var d = String(now.getDate()).padStart(2, '0');
+        return y + '-' + m + '-' + d;
+      }
+
+      function getCurrentTimeLabel() {
+        var now = new Date();
+        return (
+          String(now.getHours()).padStart(2, '0') +
+          ':' +
+          String(now.getMinutes()).padStart(2, '0') +
+          ':' +
+          String(now.getSeconds()).padStart(2, '0')
+        );
+      }
+
+      function createSnapshotEntry(versionKey, label) {
+        var entry = {
+          key: versionKey,
+          date: getTodayDateKey(),
+          time: getCurrentTimeLabel(),
+          label: label || 'Corte automático medianoche (00:00)',
+          cardsCount: (appState.cards || []).length,
+          looseCount: (appState.looseTasks || []).length,
+          tasksCount: (appState.tasks || []).length,
+          state: cloneObj(appState)
+        };
+        dailyVersions[versionKey] = entry;
+        saveLocalVersions();
+        if (isFirebaseConnected && dbRefVersions) {
+          dbRefVersions.child(versionKey).set(entry);
+        }
+        updateVersionsBadge();
+        return entry;
+      }
+
+      function ensureDailySnapshot(dateKey, label) {
+        if (!dailyVersions[dateKey]) {
+          createSnapshotEntry(dateKey, label || 'Corte diario automático');
+        } else {
+          updateVersionsBadge();
+        }
+      }
+
+      // Vigilancia activa cada 30 segundos para detectar el cruce de medianoche (00:00)
+      function startMidnightWatcher() {
+        setInterval(function () {
+          var todayKey = getTodayDateKey();
+          if (todayKey !== lastCheckedDateKey) {
+            lastCheckedDateKey = todayKey;
+            ensureDailySnapshot(todayKey, 'Corte automático medianoche (00:00)');
+            showToast('Respaldo automático de medianoche guardado (' + todayKey + ')');
+          }
+        }, 30000);
+      }
+
+      function updateVersionsBadge() {
+        var pill = document.getElementById('versions-count-pill');
+        if (pill) {
+          pill.textContent = Object.keys(dailyVersions || {}).length;
+        }
+      }
+
+      // =========================================================================
+      // 3. MODAL DE DOBLE CONFIRMACIÓN DE SEGURIDAD
+      // =========================================================================
+      function openDoubleConfirm(options) {
+        confirmWorkflow = {
+          step: 1,
+          step1Title: options.step1Title || '¿Estás seguro?',
+          step1Msg: options.step1Msg || 'Confirma que deseas realizar esta acción.',
+          step2Title: options.step2Title || 'Confirmación final requerida',
+          step2Msg: options.step2Msg || 'Esta acción no se puede deshacer. ¿Confirmas definitivamente?',
+          proceedLabel1: options.proceedLabel1 || 'Sí, continuar',
+          proceedLabel2: options.proceedLabel2 || 'Confirmar definitivamente',
+          onConfirm: options.onConfirm
+        };
+
+        renderConfirmModalStep();
+        var modal = document.getElementById('confirm-modal');
+        if (modal) modal.classList.remove('hidden');
+      }
+
+      function renderConfirmModalStep() {
+        var badge = document.getElementById('confirm-step-badge');
+        var title = document.getElementById('confirm-title');
+        var msg = document.getElementById('confirm-message');
+        var proceedBtn = document.getElementById('btn-confirm-proceed');
+        if (!badge || !title || !msg || !proceedBtn) return;
+
+        if (confirmWorkflow.step === 1) {
+          badge.textContent = 'Paso 1 de 2 · Primera verificación';
+          badge.className = 'px-3 py-1 rounded-full bg-[#F7B500] text-[#111111] text-[10px] font-extrabold uppercase tracking-widest';
+          title.textContent = confirmWorkflow.step1Title;
+          msg.textContent = confirmWorkflow.step1Msg;
+          proceedBtn.textContent = confirmWorkflow.proceedLabel1;
+          proceedBtn.className = 'px-5 py-2.5 rounded-full bg-[#111111] hover:bg-neutral-800 text-white text-xs font-extrabold transition-colors';
+        } else {
+          badge.textContent = 'Paso 2 de 2 · Confirmación final';
+          badge.className = 'px-3 py-1 rounded-full bg-[#E64815] text-white text-[10px] font-extrabold uppercase tracking-widest';
+          title.textContent = confirmWorkflow.step2Title;
+          msg.textContent = confirmWorkflow.step2Msg;
+          proceedBtn.textContent = confirmWorkflow.proceedLabel2;
+          proceedBtn.className = 'px-5 py-2.5 rounded-full bg-[#E64815] hover:bg-[#c93b0e] text-white text-xs font-extrabold transition-colors';
+        }
+      }
+
+      function closeDoubleConfirm() {
+        var modal = document.getElementById('confirm-modal');
+        if (modal) modal.classList.add('hidden');
+        confirmWorkflow.onConfirm = null;
+      }
+
+      // =========================================================================
+      // 4. UTILIDADES Y RENDERIZADO DE VISTAS
+      // =========================================================================
       function escapeHtml(str) {
         if (str === null || str === undefined) return '';
         return String(str)
@@ -919,7 +1272,7 @@
         clearTimeout(window.__toastTimer);
         window.__toastTimer = setTimeout(function () {
           toast.classList.add('translate-y-20', 'opacity-0');
-        }, 2500);
+        }, 2600);
       }
 
       function switchTab(tabName) {
@@ -938,28 +1291,27 @@
         document.querySelectorAll('.nav-tab').forEach(function (btn) {
           if (btn.getAttribute('data-tab') === tabName) {
             btn.classList.remove('bg-transparent', 'text-neutral-600', 'font-bold');
-            btn.classList.add('bg-[#141414]', 'text-white', 'font-extrabold');
+            btn.classList.add('bg-[#111111]', 'text-white', 'font-extrabold');
           } else {
             btn.classList.add('bg-transparent', 'text-neutral-600', 'font-bold');
-            btn.classList.remove('bg-[#141414]', 'text-white', 'font-extrabold');
+            btn.classList.remove('bg-[#111111]', 'text-white', 'font-extrabold');
           }
         });
       }
 
       function getStatusBadgeStyle(status) {
         if (status.indexOf('Aprobado') !== -1 || status === 'Publicado') {
-          return 'bg-[#737E5D] text-white font-bold';
+          return 'bg-[#7E8D68] text-white font-bold';
         }
         if (status.indexOf('correcciones') !== -1) {
-          return 'bg-[#EE541F] text-white font-bold';
+          return 'bg-[#E64815] text-white font-bold';
         }
         if (status.indexOf('Enviado') !== -1) {
-          return 'bg-[#F5B800] text-[#141414] font-bold';
+          return 'bg-[#F7B500] text-[#111111] font-bold';
         }
         return 'bg-white text-neutral-700 border border-black/15 font-semibold';
       }
 
-      // Render Vista 01 Bento
       function renderBentoSummary() {
         var list = document.getElementById('bento-review-list');
         var countEl = document.getElementById('bento-cards-count');
@@ -969,9 +1321,9 @@
         var topCards = appState.cards.slice(0, 4);
         list.innerHTML = topCards.map(function (c) {
           return (
-            '<div data-edit-card="' + escapeHtml(c.id) + '" class="bg-white rounded-2xl p-3.5 flex items-center justify-between gap-3 border border-black/[0.04] cursor-pointer hover:border-black/25 transition-colors">' +
+            '<div data-edit-card="' + escapeHtml(c.id) + '" class="bg-white rounded-2xl p-3.5 flex items-center justify-between gap-3 border border-black/[0.05] cursor-pointer hover:border-black/25 transition-colors">' +
               '<div class="min-w-0">' +
-                '<div class="text-xs sm:text-sm font-bold text-[#141414] truncate">' + escapeHtml(c.title) + '</div>' +
+                '<div class="text-xs sm:text-sm font-bold text-[#111111] truncate">' + escapeHtml(c.title) + '</div>' +
                 '<div class="text-[11px] text-neutral-500 truncate mt-0.5">' + escapeHtml(c.olgaFeedback || c.idea) + '</div>' +
               '</div>' +
               '<span class="shrink-0 px-2.5 py-1 rounded-full text-[10px] ' + getStatusBadgeStyle(c.status) + '">' +
@@ -982,7 +1334,7 @@
         }).join('');
       }
 
-      // Render Tareas sueltas que generan avances
+      // Render Tareas sueltas que generan avances (cada tarea con 3 líneas visibles)
       function renderLooseTasks() {
         var container = document.getElementById('loose-tasks-list');
         var countEl = document.getElementById('loose-tasks-count');
@@ -998,16 +1350,16 @@
 
         container.innerHTML = list.map(function (item) {
           return (
-            '<div class="group bg-white rounded-xl px-3 py-2 flex items-center gap-2 border border-black/[0.04]">' +
-              '<input type="checkbox" data-toggle-loose="' + escapeHtml(item.id) + '" ' + (item.done ? 'checked' : '') + ' class="w-3.5 h-3.5 accent-[#141414] rounded cursor-pointer shrink-0" />' +
-              '<input type="text" data-edit-loose="' + escapeHtml(item.id) + '" value="' + escapeHtml(item.text) + '" class="flex-1 min-w-0 bg-transparent text-xs font-medium ' + (item.done ? 'line-through text-neutral-400' : 'text-neutral-800') + ' focus:outline-none focus:text-[#141414]" title="Haz clic para editar este texto" />' +
-              '<button type="button" data-delete-loose="' + escapeHtml(item.id) + '" title="Eliminar nota" class="text-neutral-400 hover:text-[#EE541F] text-xs font-bold px-1 transition-colors">✕</button>' +
+            '<div class="bg-white rounded-2xl p-3 flex items-start gap-2.5 border border-black/[0.06]">' +
+              '<input type="checkbox" data-toggle-loose="' + escapeHtml(item.id) + '" ' + (item.done ? 'checked' : '') + ' class="mt-1 w-4 h-4 accent-[#111111] rounded cursor-pointer shrink-0" />' +
+              '<textarea rows="3" data-edit-loose="' + escapeHtml(item.id) + '" class="flex-1 min-w-0 bg-transparent text-xs font-medium loose-task-textarea ' + (item.done ? 'line-through text-neutral-400' : 'text-neutral-800') + ' focus:outline-none focus:text-[#111111]" title="Haz clic para editar este avance">' + escapeHtml(item.text) + '</textarea>' +
+              '<button type="button" data-delete-loose="' + escapeHtml(item.id) + '" title="Eliminar nota" class="text-neutral-400 hover:text-[#E64815] text-xs font-bold px-1.5 py-0.5 transition-colors shrink-0">✕</button>' +
             '</div>'
           );
         }).join('');
       }
 
-      // Render Vista 02 Tarjetas (SIN sub-bloque "Flujo validación Olga")
+      // Render Vista 02 Tarjetas (con Nivel Académico, Drive, fechas pop-up y botón eliminar con doble confirmación)
       function renderCards() {
         var grid = document.getElementById('cards-grid');
         if (!grid) return;
@@ -1018,9 +1370,9 @@
 
         if (filtered.length === 0) {
           grid.innerHTML =
-            '<div class="col-span-full bg-[#F6F6F6] rounded-[28px] p-10 text-center">' +
+            '<div class="col-span-full bg-[#FAF9F5] rounded-[28px] p-10 text-center border border-black/[0.06]">' +
               '<p class="font-editorial text-2xl text-neutral-700">No hay tarjetas con este estatus.</p>' +
-              '<button type="button" id="btn-empty-new-card" class="mt-4 px-5 py-2.5 rounded-full bg-[#141414] text-white text-xs font-bold">+ Crear Tarjeta</button>' +
+              '<button type="button" id="btn-empty-new-card" class="mt-4 px-5 py-2.5 rounded-full bg-[#111111] text-white text-xs font-bold">+ Crear Tarjeta</button>' +
             '</div>';
           return;
         }
@@ -1029,28 +1381,32 @@
           var hasDrive = card.driveUrl && card.driveUrl.trim().length > 0;
           var sentFormatted = formatDisplayDate(card.sentDate);
           var secondSentFormatted = formatDisplayDate(card.secondSentDate);
+          var academicLevel = card.academicLevel || 'Maternal-Preprimaria';
 
           var driveButtonHtml = hasDrive
-            ? '<a href="' + escapeHtml(card.driveUrl) + '" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-full bg-[#141414] hover:bg-neutral-800 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors"><span>Abrir / Descargar Drive</span><span>↗</span></a>'
+            ? '<a href="' + escapeHtml(card.driveUrl) + '" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-full bg-[#111111] hover:bg-neutral-800 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors"><span>Abrir / Descargar Drive</span><span>↗</span></a>'
             : '<button type="button" data-edit-card="' + escapeHtml(card.id) + '" class="px-4 py-2 rounded-full bg-white hover:bg-neutral-200 text-neutral-700 border border-dashed border-black/30 text-xs font-bold inline-flex items-center gap-1.5"><span>+ Vincular carpeta Drive</span></button>';
 
           var noteHtml = card.olgaFeedback
-            ? '<div class="w-full text-[11px] text-neutral-600 mt-1"><strong class="text-[#141414]">Observación:</strong> ' + escapeHtml(card.olgaFeedback) + '</div>'
+            ? '<div class="w-full text-[11px] text-neutral-600 mt-1"><strong class="text-[#111111]">Observación:</strong> ' + escapeHtml(card.olgaFeedback) + '</div>'
             : '';
 
           var promisedHtml = card.promisedDate
-            ? '<span class="px-2.5 py-1 rounded-lg bg-white text-neutral-700 font-semibold">Entrega corregida: <strong class="text-[#141414]">' + escapeHtml(card.promisedDate) + '</strong></span>'
+            ? '<span class="px-2.5 py-1 rounded-lg bg-white text-neutral-700 font-semibold border border-black/[0.05]">Entrega corregida: <strong class="text-[#111111]">' + escapeHtml(card.promisedDate) + '</strong></span>'
             : '';
 
           return (
-            '<article class="bento-card bg-[#F6F6F6] rounded-[28px] p-6 flex flex-col justify-between border border-black/[0.04]">' +
+            '<article class="bento-card bg-[#FAF9F5] rounded-[28px] p-6 flex flex-col justify-between border border-black/[0.06]">' +
               '<div>' +
                 '<div class="flex flex-wrap items-center justify-between gap-2">' +
-                  '<span class="px-3 py-1 rounded-full bg-white text-[11px] font-bold text-neutral-700">' + escapeHtml(card.category) + '</span>' +
+                  '<div class="flex flex-wrap items-center gap-1.5">' +
+                    '<span class="px-3 py-1 rounded-full bg-white border border-black/10 text-[11px] font-bold text-neutral-700">' + escapeHtml(card.category) + '</span>' +
+                    '<span class="px-3 py-1 rounded-full bg-[#111111] text-white text-[11px] font-extrabold">' + escapeHtml(academicLevel) + '</span>' +
+                  '</div>' +
                   '<span class="px-3 py-1 rounded-full text-[11px] ' + getStatusBadgeStyle(card.status) + '">' + escapeHtml(card.status) + '</span>' +
                 '</div>' +
 
-                '<h3 class="font-editorial text-2xl sm:text-[26px] font-semibold text-[#141414] mt-3 leading-snug">' +
+                '<h3 class="font-editorial text-2xl sm:text-[26px] font-semibold text-[#111111] mt-3 leading-snug">' +
                   escapeHtml(card.title) +
                 '</h3>' +
 
@@ -1059,10 +1415,10 @@
                   '<p class="text-xs sm:text-[13px] text-neutral-800 mt-0.5 leading-relaxed">' + escapeHtml(card.idea) + '</p>' +
                 '</div>' +
 
-                '<div class="mt-3.5 bg-white rounded-2xl p-3.5 border border-black/[0.05]">' +
+                '<div class="mt-3.5 bg-white rounded-2xl p-3.5 border border-black/[0.06]">' +
                   '<div class="flex items-center justify-between mb-1">' +
                     '<span class="text-[10px] font-extrabold uppercase tracking-wider text-neutral-500">Copy propuesto</span>' +
-                    '<button type="button" data-copy-card="' + escapeHtml(card.id) + '" class="text-[11px] font-bold text-[#141414] hover:underline">Copiar copy</button>' +
+                    '<button type="button" data-copy-card="' + escapeHtml(card.id) + '" class="text-[11px] font-bold text-[#111111] hover:underline">Copiar copy</button>' +
                   '</div>' +
                   '<p class="text-xs text-neutral-700 whitespace-pre-line leading-relaxed">' + escapeHtml(card.copy || 'Sin copy redactado aún.') + '</p>' +
                 '</div>' +
@@ -1072,19 +1428,19 @@
                   '<p class="text-xs text-neutral-700 mt-0.5 leading-relaxed">' + escapeHtml(card.images || 'Por definir') + '</p>' +
                 '</div>' +
 
-                '<div class="mt-4 pt-3 border-t border-black/[0.06] flex flex-wrap items-center gap-2 text-[11px]">' +
-                  '<span class="px-2.5 py-1 rounded-lg bg-white text-neutral-700 font-semibold">1er envío a Olga: <strong class="text-[#141414]">' + escapeHtml(sentFormatted) + '</strong></span>' +
-                  '<span class="px-2.5 py-1 rounded-lg ' + (card.secondSentDate ? 'bg-[#737E5D]/20 text-[#141414]' : 'bg-white text-neutral-500') + ' font-semibold">2do envío (rev. final): <strong class="text-[#141414]">' + escapeHtml(secondSentFormatted) + '</strong></span>' +
+                '<div class="mt-4 pt-3 border-t border-black/[0.07] flex flex-wrap items-center gap-2 text-[11px]">' +
+                  '<span class="px-2.5 py-1 rounded-lg bg-white text-neutral-700 font-semibold border border-black/[0.05]">1er envío a Olga: <strong class="text-[#111111]">' + escapeHtml(sentFormatted) + '</strong></span>' +
+                  '<span class="px-2.5 py-1 rounded-lg ' + (card.secondSentDate ? 'bg-[#7E8D68]/20 text-[#111111]' : 'bg-white text-neutral-500') + ' font-semibold border border-black/[0.05]">2do envío (rev. final): <strong class="text-[#111111]">' + escapeHtml(secondSentFormatted) + '</strong></span>' +
                   promisedHtml +
                   noteHtml +
                 '</div>' +
               '</div>' +
 
-              '<div class="mt-4 pt-3.5 border-t border-black/[0.07] flex flex-wrap items-center justify-between gap-2">' +
+              '<div class="mt-4 pt-3.5 border-t border-black/[0.08] flex flex-wrap items-center justify-between gap-2">' +
                 driveButtonHtml +
                 '<div class="flex items-center gap-1.5">' +
-                  '<button type="button" data-edit-card="' + escapeHtml(card.id) + '" class="px-3.5 py-2 rounded-full bg-white hover:bg-neutral-200 text-xs font-bold text-[#141414] transition-colors">Editar</button>' +
-                  '<button type="button" data-delete-card="' + escapeHtml(card.id) + '" title="Eliminar tarjeta" class="w-8 h-8 rounded-full bg-white hover:bg-[#EE541F] hover:text-white text-neutral-500 flex items-center justify-center text-xs font-bold transition-colors">✕</button>' +
+                  '<button type="button" data-edit-card="' + escapeHtml(card.id) + '" class="px-3.5 py-2 rounded-full bg-white hover:bg-neutral-200 border border-black/10 text-xs font-bold text-[#111111] transition-colors">Editar</button>' +
+                  '<button type="button" data-delete-card="' + escapeHtml(card.id) + '" class="px-3.5 py-2 rounded-full bg-white hover:bg-[#E64815] hover:text-white border border-black/10 text-xs font-bold text-[#E64815] transition-colors">Eliminar</button>' +
                 '</div>' +
               '</div>' +
             '</article>'
@@ -1092,7 +1448,6 @@
         }).join('');
       }
 
-      // Render Vista 03 Minutas
       function renderMinutes() {
         var container = document.getElementById('minutes-list');
         if (!container) return;
@@ -1100,23 +1455,23 @@
         container.innerHTML = appState.minutes.map(function (min) {
           var sectionsHtml = min.sections.map(function (sec) {
             var itemsHtml = sec.items.map(function (it) {
-              return '<li class="text-xs sm:text-[13px] text-neutral-800 leading-relaxed flex items-start gap-2"><span class="text-[#EE541F] font-bold">•</span><span>' + escapeHtml(it) + '</span></li>';
+              return '<li class="text-xs sm:text-[13px] text-neutral-800 leading-relaxed flex items-start gap-2"><span class="text-[#E64815] font-bold">•</span><span>' + escapeHtml(it) + '</span></li>';
             }).join('');
 
             return (
-              '<div class="bg-white rounded-2xl p-5 border border-black/[0.04]">' +
-                '<h4 class="text-xs font-extrabold uppercase tracking-wider text-[#141414] mb-2.5">' + escapeHtml(sec.heading) + '</h4>' +
+              '<div class="bg-white rounded-2xl p-5 border border-black/[0.05]">' +
+                '<h4 class="text-xs font-extrabold uppercase tracking-wider text-[#111111] mb-2.5">' + escapeHtml(sec.heading) + '</h4>' +
                 '<ul class="space-y-2">' + itemsHtml + '</ul>' +
               '</div>'
             );
           }).join('');
 
           return (
-            '<article class="bg-[#F6F6F6] rounded-[28px] p-6 sm:p-8 border border-black/[0.04]">' +
+            '<article class="bg-[#FAF9F5] rounded-[28px] p-6 sm:p-8 border border-black/[0.06]">' +
               '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-black/10">' +
                 '<div>' +
-                  '<span class="px-3 py-1 rounded-full bg-[#737E5D] text-white text-[10px] font-extrabold uppercase tracking-widest">' + escapeHtml(min.date) + '</span>' +
-                  '<h3 class="font-editorial text-2xl sm:text-3xl font-semibold text-[#141414] mt-2">' + escapeHtml(min.title) + '</h3>' +
+                  '<span class="px-3 py-1 rounded-full bg-[#7E8D68] text-white text-[10px] font-extrabold uppercase tracking-widest">' + escapeHtml(min.date) + '</span>' +
+                  '<h3 class="font-editorial text-2xl sm:text-3xl font-semibold text-[#111111] mt-2">' + escapeHtml(min.title) + '</h3>' +
                 '</div>' +
                 '<div class="text-xs font-semibold text-neutral-500">' + escapeHtml(min.participants || '') + '</div>' +
               '</div>' +
@@ -1126,7 +1481,6 @@
         }).join('');
       }
 
-      // Render Vista 04 Equipo enterado (Jon, Olga, Lucy, Jess)
       function renderTeamInformed() {
         var container = document.getElementById('team-informed-list');
         var counter = document.getElementById('team-informed-counter');
@@ -1138,24 +1492,23 @@
 
         container.innerHTML = members.map(function (member) {
           return (
-            '<div class="bg-white/90 rounded-xl p-2.5 flex flex-col gap-1.5">' +
+            '<div class="bg-white/95 rounded-xl p-2.5 flex flex-col gap-1.5">' +
               '<div class="flex items-center justify-between gap-2">' +
                 '<label class="flex items-center gap-2 cursor-pointer">' +
-                  '<input type="checkbox" data-toggle-informed="' + escapeHtml(member.id) + '" ' + (member.informed ? 'checked' : '') + ' class="w-4 h-4 accent-[#141414] rounded cursor-pointer" />' +
-                  '<span class="text-xs font-extrabold text-[#141414]">' + escapeHtml(member.name) + '</span>' +
+                  '<input type="checkbox" data-toggle-informed="' + escapeHtml(member.id) + '" ' + (member.informed ? 'checked' : '') + ' class="w-4 h-4 accent-[#111111] rounded cursor-pointer" />' +
+                  '<span class="text-xs font-extrabold text-[#111111]">' + escapeHtml(member.name) + '</span>' +
                   '<span class="text-[10px] font-semibold text-neutral-500">· ' + escapeHtml(member.role) + '</span>' +
                 '</label>' +
-                '<span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase ' + (member.informed ? 'bg-[#737E5D] text-white' : 'bg-neutral-200 text-neutral-600') + '">' +
+                '<span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase ' + (member.informed ? 'bg-[#7E8D68] text-white' : 'bg-neutral-200 text-neutral-600') + '">' +
                   (member.informed ? 'Enterado ✓' : 'Pendiente') +
                 '</span>' +
               '</div>' +
-              '<input type="text" data-note-informed="' + escapeHtml(member.id) + '" value="' + escapeHtml(member.note || '') + '" placeholder="Nota de confirmación para ' + escapeHtml(member.name) + '..." class="w-full px-2.5 py-1 rounded-lg bg-[#F6F6F6] text-[11px] text-neutral-800 placeholder:text-neutral-400 focus:outline-none focus:bg-white focus:ring-1 focus:ring-[#141414]" />' +
+              '<input type="text" data-note-informed="' + escapeHtml(member.id) + '" value="' + escapeHtml(member.note || '') + '" placeholder="Nota de confirmación para ' + escapeHtml(member.name) + '..." class="w-full px-2.5 py-1 rounded-lg bg-[#FAF9F5] text-[11px] text-neutral-800 placeholder:text-neutral-400 focus:outline-none focus:bg-white focus:ring-1 focus:ring-[#111111]" />' +
             '</div>'
           );
         }).join('');
       }
 
-      // Render Vista 04 Checklist de Seguimiento
       function renderTasks() {
         var list = document.getElementById('tasks-list');
         if (!list) return;
@@ -1175,20 +1528,59 @@
             : '';
 
           return (
-            '<div class="bg-white rounded-2xl p-4 flex items-center justify-between gap-3 border border-black/[0.04] transition-opacity ' + (task.done ? 'opacity-55' : '') + '">' +
+            '<div class="bg-white rounded-2xl p-4 flex items-center justify-between gap-3 border border-black/[0.05] transition-opacity ' + (task.done ? 'opacity-55' : '') + '">' +
               '<label class="flex items-start gap-3 cursor-pointer flex-1">' +
-                '<input type="checkbox" data-toggle-task="' + escapeHtml(task.id) + '" ' + (task.done ? 'checked' : '') + ' class="mt-1 w-4 h-4 accent-[#141414] rounded cursor-pointer" />' +
+                '<input type="checkbox" data-toggle-task="' + escapeHtml(task.id) + '" ' + (task.done ? 'checked' : '') + ' class="mt-1 w-4 h-4 accent-[#111111] rounded cursor-pointer" />' +
                 '<div>' +
-                  '<span class="text-xs sm:text-sm font-semibold ' + (task.done ? 'line-through text-neutral-500' : 'text-[#141414]') + '">' +
+                  '<span class="text-xs sm:text-sm font-semibold ' + (task.done ? 'line-through text-neutral-500' : 'text-[#111111]') + '">' +
                     escapeHtml(task.text) +
                   '</span>' +
                   '<div class="flex flex-wrap items-center gap-2 mt-1">' +
-                    '<span class="px-2.5 py-0.5 rounded-full bg-[#F6F6F6] text-[10px] font-extrabold text-[#141414]">Resp: ' + escapeHtml(task.owner) + '</span>' +
+                    '<span class="px-2.5 py-0.5 rounded-full bg-[#FAF9F5] border border-black/10 text-[10px] font-extrabold text-[#111111]">Resp: ' + escapeHtml(task.owner) + '</span>' +
                     dueHtml +
                   '</div>' +
                 '</div>' +
               '</label>' +
-              '<button type="button" data-delete-task="' + escapeHtml(task.id) + '" title="Eliminar pendiente" class="text-neutral-400 hover:text-[#EE541F] text-xs font-bold px-2">✕</button>' +
+              '<button type="button" data-delete-task="' + escapeHtml(task.id) + '" title="Eliminar pendiente" class="text-neutral-400 hover:text-[#E64815] text-xs font-bold px-2">✕</button>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      function renderHistoryModal() {
+        var container = document.getElementById('history-versions-list');
+        if (!container) return;
+
+        var keys = Object.keys(dailyVersions || {}).sort(function (a, b) {
+          return b.localeCompare(a);
+        });
+
+        if (keys.length === 0) {
+          container.innerHTML = '<div class="bg-[#FAF9F5] rounded-2xl p-6 text-center text-xs text-neutral-500">Aún no hay versiones guardadas.</div>';
+          return;
+        }
+
+        container.innerHTML = keys.map(function (key) {
+          var v = dailyVersions[key];
+          var cardsCount = v.cardsCount !== undefined ? v.cardsCount : (v.state && v.state.cards ? v.state.cards.length : 0);
+          var looseCount = v.looseCount !== undefined ? v.looseCount : (v.state && v.state.looseTasks ? v.state.looseTasks.length : 0);
+          var tasksCount = v.tasksCount !== undefined ? v.tasksCount : (v.state && v.state.tasks ? v.state.tasks.length : 0);
+
+          return (
+            '<div class="bg-[#FAF9F5] rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-black/[0.07]">' +
+              '<div>' +
+                '<div class="flex flex-wrap items-center gap-2">' +
+                  '<span class="font-mono-code text-xs font-bold px-2.5 py-0.5 rounded-md bg-[#111111] text-white">' + escapeHtml(v.date || key) + '</span>' +
+                  '<span class="font-mono-code text-[11px] text-neutral-500">' + escapeHtml(v.time || '00:00:00') + '</span>' +
+                  '<span class="text-xs font-bold text-[#111111]">' + escapeHtml(v.label || 'Corte diario') + '</span>' +
+                '</div>' +
+                '<div class="text-[11px] text-neutral-600 mt-1.5">' +
+                  'Contenido respaldado: <strong>' + cardsCount + ' tarjetas</strong> · <strong>' + looseCount + ' tareas sueltas</strong> · <strong>' + tasksCount + ' pendientes</strong>' +
+                '</div>' +
+              '</div>' +
+              '<button type="button" data-restore-version="' + escapeHtml(key) + '" class="self-start sm:self-center shrink-0 px-4 py-2 rounded-full bg-white hover:bg-[#F7B500] border border-black/15 text-[#111111] text-xs font-extrabold transition-colors">' +
+                'Restaurar esta versión' +
+              '</button>' +
             '</div>'
           );
         }).join('');
@@ -1201,6 +1593,7 @@
         renderMinutes();
         renderTeamInformed();
         renderTasks();
+        updateVersionsBadge();
       }
 
       // Modal Tarjeta
@@ -1218,6 +1611,7 @@
           document.getElementById('field-id').value = card.id;
           document.getElementById('field-title').value = card.title || '';
           document.getElementById('field-category').value = card.category || 'Todos los niveles';
+          document.getElementById('field-academic-level').value = card.academicLevel || 'Maternal-Preprimaria';
           document.getElementById('field-idea').value = card.idea || '';
           document.getElementById('field-copy').value = card.copy || '';
           document.getElementById('field-images').value = card.images || '';
@@ -1230,6 +1624,7 @@
         } else {
           document.getElementById('modal-title').textContent = 'Alta de Nueva Tarjeta / Tema';
           document.getElementById('field-id').value = '';
+          document.getElementById('field-academic-level').value = 'Maternal-Preprimaria';
           document.getElementById('field-status').value = 'En proceso';
         }
 
@@ -1262,13 +1657,12 @@
         document.body.removeChild(ta);
       }
 
-      // Exportar / Importar JSON
       function exportWorkspaceJSON() {
         var blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
         var url = URL.createObjectURL(blob);
         var a = document.createElement('a');
         a.href = url;
-        a.download = 'escritorio-colegio-skinner.json';
+        a.download = 'escritorio-colegio-skinner-' + getTodayDateKey() + '.json';
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -1283,11 +1677,8 @@
           try {
             var imported = JSON.parse(ev.target.result);
             if (imported && Array.isArray(imported.cards)) {
-              if (!Array.isArray(imported.looseTasks)) imported.looseTasks = cloneDefault().looseTasks;
-              if (!Array.isArray(imported.teamInformed)) imported.teamInformed = cloneDefault().teamInformed;
-              if (!Array.isArray(imported.minutes)) imported.minutes = cloneDefault().minutes;
-              if (!Array.isArray(imported.tasks)) imported.tasks = cloneDefault().tasks;
-              appState = imported;
+              createSnapshotEntry('pre-import-' + Date.now(), 'Respaldo previo a importación JSON');
+              appState = normalizeState(imported);
               saveState();
               showToast('Escritorio restaurado desde JSON');
             } else {
@@ -1300,9 +1691,13 @@
         reader.readAsText(file);
       }
 
-      // Inicialización y Delegación Segura de Eventos
+      // =========================================================================
+      // 5. EVENTOS DEL DOM
+      // =========================================================================
       document.addEventListener('DOMContentLoaded', function () {
         refreshAllUI();
+        initFirebaseSync();
+        startMidnightWatcher();
 
         // Navegación principal
         document.querySelectorAll('.nav-tab').forEach(function (btn) {
@@ -1328,13 +1723,93 @@
           }
         });
 
-        // Cerrar modal
+        // Cerrar modal de tarjeta
         ['btn-close-modal', 'btn-cancel-modal'].forEach(function (btnId) {
           var el = document.getElementById(btnId);
           if (el) {
             el.addEventListener('click', closeCardModal);
           }
         });
+
+        // Eventos del modal de doble confirmación
+        var btnConfirmProceed = document.getElementById('btn-confirm-proceed');
+        if (btnConfirmProceed) {
+          btnConfirmProceed.addEventListener('click', function () {
+            if (confirmWorkflow.step === 1) {
+              confirmWorkflow.step = 2;
+              renderConfirmModalStep();
+            } else {
+              var callback = confirmWorkflow.onConfirm;
+              closeDoubleConfirm();
+              if (typeof callback === 'function') {
+                callback();
+              }
+            }
+          });
+        }
+
+        ['btn-confirm-cancel', 'btn-confirm-close'].forEach(function (btnId) {
+          var el = document.getElementById(btnId);
+          if (el) {
+            el.addEventListener('click', closeDoubleConfirm);
+          }
+        });
+
+        // Modal Historial / Versiones diarias
+        var btnOpenHistory = document.getElementById('btn-open-history');
+        var historyModal = document.getElementById('history-modal');
+        var btnCloseHistory = document.getElementById('btn-close-history');
+        var btnManualSnapshot = document.getElementById('btn-create-manual-snapshot');
+
+        if (btnOpenHistory && historyModal) {
+          btnOpenHistory.addEventListener('click', function () {
+            renderHistoryModal();
+            historyModal.classList.remove('hidden');
+          });
+        }
+
+        if (btnCloseHistory && historyModal) {
+          btnCloseHistory.addEventListener('click', function () {
+            historyModal.classList.add('hidden');
+          });
+        }
+
+        if (btnManualSnapshot) {
+          btnManualSnapshot.addEventListener('click', function () {
+            var key = getTodayDateKey() + '_' + getCurrentTimeLabel().replace(/:/g, '-');
+            createSnapshotEntry(key, 'Punto de restauración manual');
+            renderHistoryModal();
+            showToast('Punto de restauración guardado');
+          });
+        }
+
+        var historyList = document.getElementById('history-versions-list');
+        if (historyList) {
+          historyList.addEventListener('click', function (e) {
+            var restoreBtn = e.target.closest('[data-restore-version]');
+            if (!restoreBtn) return;
+            var vKey = restoreBtn.getAttribute('data-restore-version');
+            var targetVersion = dailyVersions[vKey];
+            if (!targetVersion || !targetVersion.state) return;
+
+            openDoubleConfirm({
+              step1Title: '¿Restaurar la versión del ' + (targetVersion.date || vKey) + '?',
+              step1Msg: 'Se reemplazará el contenido actual del escritorio con la instantánea guardada en esta fecha.',
+              step2Title: 'Confirmación final de restauración',
+              step2Msg: 'Crearemos primero un respaldo de seguridad del estado actual y luego aplicaremos la versión seleccionada. ¿Deseas continuar?',
+              proceedLabel1: 'Sí, revisar restauración',
+              proceedLabel2: 'Restaurar versión ahora',
+              onConfirm: function () {
+                var backupKey = 'auto-pre-restore-' + getTodayDateKey() + '_' + getCurrentTimeLabel().replace(/:/g, '-');
+                createSnapshotEntry(backupKey, 'Respaldo automático antes de restaurar');
+                appState = normalizeState(targetVersion.state);
+                saveState();
+                renderHistoryModal();
+                showToast('Versión restaurada con éxito');
+              }
+            });
+          });
+        }
 
         // Guardar formulario de tarjeta
         var cardForm = document.getElementById('card-form');
@@ -1346,6 +1821,7 @@
               id: id || 'card-' + Date.now(),
               title: document.getElementById('field-title').value.trim(),
               category: document.getElementById('field-category').value,
+              academicLevel: document.getElementById('field-academic-level').value,
               idea: document.getElementById('field-idea').value.trim(),
               copy: document.getElementById('field-copy').value.trim(),
               images: document.getElementById('field-images').value.trim(),
@@ -1380,11 +1856,11 @@
             currentCardFilter = btn.getAttribute('data-status-filter');
             cardFilterBar.querySelectorAll('.card-filter-pill').forEach(function (pill) {
               if (pill.getAttribute('data-status-filter') === currentCardFilter) {
-                pill.classList.remove('bg-[#F6F6F6]', 'text-neutral-700', 'font-semibold');
-                pill.classList.add('bg-[#141414]', 'text-white', 'font-bold');
+                pill.classList.remove('bg-[#FAF9F5]', 'text-neutral-700', 'font-semibold');
+                pill.classList.add('bg-[#111111]', 'text-white', 'font-bold');
               } else {
-                pill.classList.add('bg-[#F6F6F6]', 'text-neutral-700', 'font-semibold');
-                pill.classList.remove('bg-[#141414]', 'text-white', 'font-bold');
+                pill.classList.add('bg-[#FAF9F5]', 'text-neutral-700', 'font-semibold');
+                pill.classList.remove('bg-[#111111]', 'text-white', 'font-bold');
               }
             });
             renderCards();
@@ -1433,7 +1909,7 @@
                 if (target) target.text = newVal;
               }
               saveState();
-              showToast('Nota actualizada');
+              showToast('Avance actualizado');
             }
           });
 
@@ -1528,11 +2004,11 @@
             currentTaskOwnerFilter = btn.getAttribute('data-owner-filter');
             taskOwnerFilters.querySelectorAll('.task-owner-pill').forEach(function (pill) {
               if (pill.getAttribute('data-owner-filter') === currentTaskOwnerFilter) {
-                pill.classList.remove('bg-white', 'text-[#141414]', 'font-semibold');
-                pill.classList.add('bg-[#141414]', 'text-white', 'font-bold');
+                pill.classList.remove('bg-white', 'text-[#111111]', 'font-semibold');
+                pill.classList.add('bg-[#111111]', 'text-white', 'font-bold');
               } else {
-                pill.classList.add('bg-white', 'text-[#141414]', 'font-semibold');
-                pill.classList.remove('bg-[#141414]', 'text-white', 'font-bold');
+                pill.classList.add('bg-white', 'text-[#111111]', 'font-semibold');
+                pill.classList.remove('bg-[#111111]', 'text-white', 'font-bold');
               }
             });
             renderTasks();
@@ -1585,7 +2061,7 @@
           });
         }
 
-        // Delegación global para botones de tarjetas (Editar, Eliminar, Copiar)
+        // Delegación global para botones de tarjetas (Editar, Eliminar con doble confirmación, Copiar)
         document.body.addEventListener('click', function (e) {
           var editBtn = e.target.closest('[data-edit-card]');
           if (editBtn) {
@@ -1602,9 +2078,22 @@
           var delBtn = e.target.closest('[data-delete-card]');
           if (delBtn) {
             var cardId = delBtn.getAttribute('data-delete-card');
-            appState.cards = appState.cards.filter(function (c) { return c.id !== cardId; });
-            saveState();
-            showToast('Tarjeta eliminada');
+            var cardObj = appState.cards.find(function (c) { return c.id === cardId; });
+            var cardTitle = cardObj ? cardObj.title : 'esta tarjeta';
+
+            openDoubleConfirm({
+              step1Title: '¿Eliminar la tarjeta "' + cardTitle + '"?',
+              step1Msg: 'Estás solicitando eliminar esta ficha de contenido junto con su copy, enlaces y fechas.',
+              step2Title: 'Confirmación final: ¿Estás completamente seguro?',
+              step2Msg: 'Esta acción borrará permanentemente "' + cardTitle + '" del escritorio actual. ¿Confirmas el borrado definitivo?',
+              proceedLabel1: 'Sí, eliminar tarjeta',
+              proceedLabel2: 'Borrar permanentemente',
+              onConfirm: function () {
+                appState.cards = appState.cards.filter(function (c) { return c.id !== cardId; });
+                saveState();
+                showToast('Tarjeta eliminada permanentemente');
+              }
+            });
             return;
           }
 
